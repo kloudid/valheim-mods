@@ -1,0 +1,10 @@
+{
+  "name": "BossSpoils",
+  "version_number": "0.1.0",
+  "website_url": "https://github.com/kloudid/valheim-mods",
+  "description": "Every boss drops extra spoils that become new gear. Eikthyr: Mystical Leather for a storm-touched tunic and pants.",
+  "dependencies": [
+    "denikson-BepInExPack_Valheim-5.4.2360",
+    "ValheimModding-Jotunn-2.30.3"
+  ]
+}
