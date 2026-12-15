@@ -1,0 +1,58 @@
+<Project>
+  <!--
+    Shared build settings for every mod in this repository.
+
+    VALHEIM_INSTALL points at the Valheim game folder (the one holding valheim.exe).
+    It is detected from the usual Steam library locations; override it with an
+    environment variable, or by creating Environment.props next to this file:
+
+      <Project>
+        <PropertyGroup>
+          <VALHEIM_INSTALL>D:\Games\Valheim</VALHEIM_INSTALL>
+        </PropertyGroup>
+      </Project>
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)Environment.props" Condition="Exists('$(MSBuildThisFileDirectory)Environment.props')" />
+
+  <PropertyGroup Condition="'$(VALHEIM_INSTALL)' == ''">
+    <VALHEIM_INSTALL Condition="Exists('E:\SteamLibrary\steamapps\common\Valheim\valheim.exe')">E:\SteamLibrary\steamapps\common\Valheim</VALHEIM_INSTALL>
+    <VALHEIM_INSTALL Condition="'$(VALHEIM_INSTALL)' == '' And Exists('C:\Program Files (x86)\Steam\steamapps\common\Valheim\valheim.exe')">C:\Program Files (x86)\Steam\steamapps\common\Valheim</VALHEIM_INSTALL>
+    <VALHEIM_INSTALL Condition="'$(VALHEIM_INSTALL)' == '' And Exists('D:\SteamLibrary\steamapps\common\Valheim\valheim.exe')">D:\SteamLibrary\steamapps\common\Valheim</VALHEIM_INSTALL>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <ValheimManaged>$(VALHEIM_INSTALL)\valheim_Data\Managed</ValheimManaged>
+    <BepInExCore>$(VALHEIM_INSTALL)\BepInEx\core</BepInExCore>
+    <BepInExPlugins>$(VALHEIM_INSTALL)\BepInEx\plugins</BepInExPlugins>
+    <!-- Copy each built mod into BepInEx\plugins after a build. Pass -p:DeployToGame=false to skip. -->
+    <DeployToGame Condition="'$(DeployToGame)' == ''">true</DeployToGame>
+
+    <TargetFramework>net462</TargetFramework>
+    <!-- Compile against the exact runtime libraries Valheim ships (Unity 6 Mono) instead of a .NET Framework targeting pack. -->
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <FrameworkPathOverride>$(ValheimManaged)</FrameworkPathOverride>
+    <NoStdLib>true</NoStdLib>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <DebugType>portable</DebugType>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- Unity ships its own netstandard 2.1 facade; do not mix in the SDK's 2.0 one. -->
+    <ImplicitlyExpandNETStandardFacades>false</ImplicitlyExpandNETStandardFacades>
+    <!-- This repository uses SHA-256 object names, which the SDK's SourceLink git reader cannot parse. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
+
+  <Target Name="CheckValheimInstall" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(ValheimManaged)\assembly_valheim.dll')"
+           Text="Valheim was not found. Set VALHEIM_INSTALL (environment variable or Environment.props) to the folder that contains valheim.exe." />
+    <Error Condition="!Exists('$(BepInExCore)\BepInEx.dll')"
+           Text="BepInEx is not installed in $(VALHEIM_INSTALL). Install BepInExPack_Valheim first (see README)." />
+    <Error Condition="!Exists('$(BepInExPlugins)\Jotunn\Jotunn.dll')"
+           Text="Jotunn is not installed at $(BepInExPlugins)\Jotunn\Jotunn.dll. Install Jotunn first (see README)." />
+  </Target>
+</Project>

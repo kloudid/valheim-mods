@@ -1,0 +1,11 @@
+{
+  "item_bossspoils_mysticalleather": "Mystical Leather",
+  "item_bossspoils_mysticalleather_description": "Hide from the great stag Eikthyr. Blue storm-light still crawls through the grain, and it hums faintly when thunder rolls.",
+  "item_bossspoils_mysticalleather_tunic": "Mystical Leather Tunic",
+  "item_bossspoils_mysticalleather_tunic_description": "A tunic cut from Eikthyr's hide and stitched with storm-touched sinew. Lightning has a harder time finding its wearer.",
+  "item_bossspoils_mysticalleather_pants": "Mystical Leather Pants",
+  "item_bossspoils_mysticalleather_pants_description": "Leggings of Eikthyr's hide, wrapped at the shin with glowing cord. They carry a little of the stag's speed.",
+  "se_bossspoils_thunderstag": "Thunderstag's Stride",
+  "se_bossspoils_thunderstag_tooltip": "Wearing Eikthyr's hide head to toe, you run and leap like the stag itself.",
+  "se_bossspoils_thunderstag_start": "Eikthyr's storm runs through you"
+}

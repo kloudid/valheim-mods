@@ -1,0 +1,21 @@
+# Build output
+bin/
+obj/
+dist/
+*.user
+.vs/
+.idea/
+
+# Local machine settings
+Environment.props
+
+# Blender autosaves and backups
+*.blend1
+*.blend2
+
+# Anything dumped from the game at runtime (never commit game assets)
+dumps/
+
+# Python caches from the Blender scripts
+__pycache__/
+*.pyc

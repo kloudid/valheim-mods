@@ -1,0 +1,80 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>BossSpoils</AssemblyName>
+    <RootNamespace>BossSpoils</RootNamespace>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Publicizes game assemblies at build time (inside obj/, the game install is never modified). -->
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="BepInEx" HintPath="$(BepInExCore)\BepInEx.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(BepInExCore)\0Harmony.dll" Private="false" />
+    <Reference Include="Jotunn" HintPath="$(BepInExPlugins)\Jotunn\Jotunn.dll" Private="false" />
+    <Reference Include="assembly_valheim" HintPath="$(ValheimManaged)\assembly_valheim.dll" Private="false" Publicize="true" />
+    <Reference Include="assembly_utils" HintPath="$(ValheimManaged)\assembly_utils.dll" Private="false" Publicize="true" />
+    <Reference Include="assembly_guiutils" HintPath="$(ValheimManaged)\assembly_guiutils.dll" Private="false" Publicize="true" />
+    <Reference Include="UnityEngine" HintPath="$(ValheimManaged)\UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(ValheimManaged)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.ImageConversionModule" HintPath="$(ValheimManaged)\UnityEngine.ImageConversionModule.dll" Private="false" />
+    <Reference Include="UnityEngine.PhysicsModule" HintPath="$(ValheimManaged)\UnityEngine.PhysicsModule.dll" Private="false" />
+    <Reference Include="UnityEngine.AnimationModule" HintPath="$(ValheimManaged)\UnityEngine.AnimationModule.dll" Private="false" />
+    <Reference Include="UnityEngine.ParticleSystemModule" HintPath="$(ValheimManaged)\UnityEngine.ParticleSystemModule.dll" Private="false" />
+    <Reference Include="UnityEngine.ScreenCaptureModule" HintPath="$(ValheimManaged)\UnityEngine.ScreenCaptureModule.dll" Private="false" />
+    <Reference Include="UnityEngine.ClothModule" HintPath="$(ValheimManaged)\UnityEngine.ClothModule.dll" Private="false" />
+    <Reference Include="mscorlib" HintPath="$(ValheimManaged)\mscorlib.dll" Private="false" />
+    <Reference Include="System" HintPath="$(ValheimManaged)\System.dll" Private="false" />
+    <Reference Include="System.Core" HintPath="$(ValheimManaged)\System.Core.dll" Private="false" />
+    <Reference Include="netstandard" HintPath="$(ValheimManaged)\netstandard.dll" Private="false" />
+  </ItemGroup>
+
+  <!-- Runtime assets (Blender exports, icons, Localization) shipped next to the DLL. -->
+  <ItemGroup>
+    <None Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" LinkBase="Assets" />
+    <None Include="Localization\**\*" CopyToOutputDirectory="PreserveNewest" LinkBase="Localization" />
+    <None Include="Package\**\*" CopyToOutputDirectory="Never" />
+  </ItemGroup>
+
+  <Target Name="DeployToValheim" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
+    <PropertyGroup>
+      <ModDeployDir>$(BepInExPlugins)\$(AssemblyName)</ModDeployDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <ModFiles Include="$(OutDir)$(AssemblyName).dll;$(OutDir)$(AssemblyName).pdb" />
+      <ModAssetFiles Include="$(OutDir)Assets\**\*" />
+      <ModLocalizationFiles Include="$(OutDir)Localization\**\*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(ModDeployDir)\Assets" />
+    <Copy SourceFiles="@(ModFiles)" DestinationFolder="$(ModDeployDir)" />
+    <Copy SourceFiles="@(ModAssetFiles)" DestinationFolder="$(ModDeployDir)\Assets\%(RecursiveDir)" />
+    <Copy SourceFiles="@(ModLocalizationFiles)" DestinationFolder="$(ModDeployDir)\Localization\%(RecursiveDir)" />
+    <Message Importance="high" Text="BossSpoils deployed to $(ModDeployDir)" />
+  </Target>
+
+  <!-- Thunderstore / manual-install zip: dotnet build -c Release -p:MakePackage=true -->
+  <Target Name="MakeThunderstorePackage" AfterTargets="Build" Condition="'$(MakePackage)' == 'true'">
+    <PropertyGroup>
+      <PackageStaging>$(MSBuildThisFileDirectory)..\dist\$(AssemblyName)</PackageStaging>
+      <PackageZip>$(MSBuildThisFileDirectory)..\dist\$(AssemblyName)-$(Version).zip</PackageZip>
+    </PropertyGroup>
+    <ItemGroup>
+      <PackageRootFiles Include="Package\manifest.json;Package\icon.png;README.md;CHANGELOG.md" />
+      <PackagePluginFiles Include="$(OutDir)$(AssemblyName).dll" />
+      <PackageAssetFiles Include="$(OutDir)Assets\**\*" />
+      <PackageLocalizationFiles Include="$(OutDir)Localization\**\*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(PackageStaging)" />
+    <Copy SourceFiles="@(PackageRootFiles)" DestinationFolder="$(PackageStaging)" />
+    <Copy SourceFiles="@(PackagePluginFiles)" DestinationFolder="$(PackageStaging)\plugins\$(AssemblyName)" />
+    <Copy SourceFiles="@(PackageAssetFiles)" DestinationFolder="$(PackageStaging)\plugins\$(AssemblyName)\Assets\%(RecursiveDir)" />
+    <Copy SourceFiles="@(PackageLocalizationFiles)" DestinationFolder="$(PackageStaging)\plugins\$(AssemblyName)\Localization\%(RecursiveDir)" />
+    <Delete Files="$(PackageZip)" />
+    <ZipDirectory SourceDirectory="$(PackageStaging)" DestinationFile="$(PackageZip)" />
+    <Message Importance="high" Text="Package written to $(PackageZip)" />
+  </Target>
+
+</Project>
