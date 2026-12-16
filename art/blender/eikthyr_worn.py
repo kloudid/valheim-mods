@@ -3,8 +3,9 @@ Paints the "worn" look of the Mystical Leather Tunic and Pants.
 
 Valheim draws chest and leg armor by repainting the player's body with 256x256
 textures that share the body's UV layout. The mod dyes the vanilla leather
-textures charcoal at runtime and lays these overlays on top: glowing storm-blue
-trim, the Thunderstag rune on the chest, and lightning wraps on the shins.
+textures charcoal at runtime and lays these overlays on top, matching the ground
+models: a fur collar, glowing lacing, a belt with a bone buckle, Thunderstag runes,
+glowing stitching, and crossed shin wraps laced with glowing cord.
 
 To place the patterns on the body this script needs the player's body mesh and the
 vanilla leather armor masks, which the mod writes when "Developer / Dump reference
@@ -203,50 +204,153 @@ def garment_extent(pos, mask):
     return float(z.min()), float(z.max()), float(np.abs(x).max())
 
 
-def tunic_overlay(pos, mask_big, extent):
-    z_low, z_high, _ = extent
-    x, y, z = pos[..., 0], pos[..., 1], pos[..., 2]
-    torso = np.abs(x) < 0.0019  # leave the sleeves alone
+# Colours of the ground models (eikthyr_items.py), as they read on the dyed leather.
+STRAP = np.array([0.075, 0.062, 0.058])
+STRAP_EDGE = np.array([0.03, 0.026, 0.026])
+BONE = np.array([0.72, 0.66, 0.54])
+BONE_SHADE = np.array([0.42, 0.37, 0.29])
+FUR = np.array([0.6, 0.6, 0.6])
+FUR_DARK = np.array([0.3, 0.3, 0.32])
 
+# Body landmarks in the dump's units (0.0001 is about 1 cm on a 2 m tall body),
+# measured from the vanilla leather armor masks: the tunic runs from the hips
+# (z 0.0106) up the neck, its sleeves end near |x| 0.0034; the legs run from
+# the feet to the waist (z 0.013), knees at about z 0.005.
+TUNIC_HEM = 0.0107
+BELT_Z = 0.0122
+COLLAR_Z = 0.0172
+LACING_TOP = 0.0169
+LACING_BOTTOM = 0.0136
+CUFF_X = 0.0032
+LEG_X = 0.00105
+LEG_R = 0.0007
+KNEE_Z = 0.0052
+WAIST_Z = 0.0125
+
+
+def front(y):
+    return np.nan_to_num(np.clip((-y + 0.0001) / 0.0003, 0, 1))
+
+
+def back(y):
+    return np.nan_to_num(np.clip((y - 0.0001) / 0.0003, 0, 1))
+
+
+def disc(px, pz, cx, cz, rx, rz, soft=0.25):
+    d = np.hypot((px - cx) / rx, (pz - cz) / rz)
+    return np.nan_to_num(np.clip((1 - d) / soft, 0, 1))
+
+
+def zigzag_alpha(u, z, u_amp, z_top, z_bottom, period, half_width):
+    """A glowing cord zig-zagging between -u_amp and +u_amp as it runs down from z_top."""
+    t = (z_top - z) / period
+    phase = np.mod(t, 1.0)
+    target = u_amp * (1 - 4 * np.abs(phase - 0.5))  # triangle wave
+    # Distance measured across, scaled by the slope so the line keeps its width.
+    slope = 4 * u_amp / period
+    d = np.abs(u - target) / np.sqrt(1 + slope * slope)
+    inside = (z <= z_top) & (z >= z_bottom)
+    return W_line(d, half_width) * inside
+
+
+def W_line(d, half_width):
+    return np.nan_to_num(line_alpha(d, half_width, half_width * 0.6))
+
+
+def tunic_overlay(pos, mask_big, extent):
+    """The ground tunic, worn: fur collar, glowing lacing, belt with a bone buckle,
+    the Thunderstag rune on the skirt and the back, and glowing stitching at the hem and cuffs."""
+    x, y, z = pos[..., 0], pos[..., 1], pos[..., 2]
+    ax = np.abs(x)
+    torso = ax < 0.0019
     layers = []
-    # Hem: a glowing band just above the bottom edge, with a dimmer stitched line above it.
-    layers.append((band_alpha(z, z_low + 0.0005, 0.00017) * torso, GLOW))
-    layers.append((band_alpha(z, z_low + 0.00115, 0.00008) * dashes(x, 0.0005) * torso, GLOW_DIM))
-    # Collar trim.
-    layers.append((band_alpha(z, z_high - 0.0005, 0.00012) * torso, GLOW))
-    # Thunderstag rune on the chest.
-    chest_z = z_low + (z_high - z_low) * 0.62
-    layers.append((rune_alpha(pos, 0.0, chest_z, 0.0019, half_width=0.1), GLOW))
+
+    # Glowing running stitch along the hem and both cuffs.
+    layers.append((band_alpha(z, TUNIC_HEM + 0.00035, 0.00007) * dashes(x, 0.0005) * torso, GLOW))
+    layers.append((band_alpha(ax, CUFF_X, 0.00008) * dashes(z, 0.00045) * (ax > 0.0025), GLOW))
+
+    # Belt with a bone buckle; a little glowing rune glint on the buckle.
+    layers.append((band_alpha(z, BELT_Z, 0.00034) * torso, STRAP))
+    layers.append((band_alpha(z, BELT_Z + 0.00034, 0.00005) * torso, STRAP_EDGE))
+    layers.append((band_alpha(z, BELT_Z - 0.00034, 0.00005) * torso, STRAP_EDGE))
+    buckle = np.clip((0.00044 - np.maximum(np.abs(x) * 0.95, np.abs(z - BELT_Z) * 1.1)) / 0.00008, 0, 1) * front(y)
+    layers.append((buckle, BONE_SHADE))
+    layers.append((np.clip((0.00034 - np.maximum(np.abs(x), np.abs(z - BELT_Z))) / 0.00008, 0, 1) * front(y), BONE))
+    layers.append((disc(x, z, 0.0, BELT_Z, 0.00012, 0.00016) * front(y), GLOW))
+
+    # The Thunderstag rune on the skirt below the belt, and a big one across the back.
+    layers.append((rune_alpha(pos, 0.0, (TUNIC_HEM + BELT_Z) / 2 - 0.00005, 0.00048, half_width=0.13), GLOW))
+    back_rune = rune_alpha(pos, 0.0, 0.0150, 0.0016, front_only=False, half_width=0.08) * back(y)
+    layers.append((back_rune, GLOW))
+
+    # Lacing down the chest opening: strap edges with a glowing cord zig-zagging between.
+    opening = front(y) * ((z <= LACING_TOP) & (z >= LACING_BOTTOM))
+    for side in (-1, 1):
+        layers.append((band_alpha(x, side * 0.00042, 0.0001) * opening, STRAP))
+    layers.append((zigzag_alpha(x, z, 0.00034, LACING_TOP, LACING_BOTTOM, 0.0006, 0.00006) * front(y), GLOW))
+
+    # Bone toggles at the collar.
+    for side in (-1, 1):
+        layers.append((disc(x, z, side * 0.00105, 0.0170, 0.00022, 0.00018) * front(y), BONE))
+
+    # Fur collar around the neck, dipping into a V at the front.
+    dip = 0.0007 * np.exp(-(x / 0.00045) ** 2) * front(y)
+    collar_c = COLLAR_Z - dip
+    collar = band_alpha(z, collar_c, 0.0006, soft=0.00012) * (ax < 0.0019)
+    tuft = 0.5 + 0.5 * np.sin(x * 26000 + np.sin(z * 9000) * 2.0)
+    layers.append((collar, FUR_DARK))
+    layers.append((collar * np.clip(tuft * 1.3 - 0.1, 0, 1), FUR))
+
     img = composite(layers, mask_big.shape[0])
     img[..., 3] *= (mask_big > 0.5)
     return img
 
 
 def pants_overlay(pos, mask_big, extent):
-    z_low, z_high, _ = extent
+    """The ground pants, worn: waistband and glowing drawstrings with bone toggles,
+    crossed shin wraps laced with glowing cord, knee runes and glowing outer seams."""
     x, y, z = pos[..., 0], pos[..., 1], pos[..., 2]
-    side = np.sign(x)
-    leg_x = x - side * 0.00105
-    leg_y = y - 0.0001
-    angle = np.arctan2(leg_y, leg_x) / (2 * math.pi)  # -0.5..0.5 around each leg
-
+    side = np.sign(np.nan_to_num(x) + 1e-12)
+    leg_x = x - side * LEG_X
+    angle = np.arctan2(leg_x, -(y - 0.0001))  # 0 at the front of each leg
+    u = angle * LEG_R                           # distance around the leg from its front
     layers = []
-    # Lightning wraps on the shins: one spiral of glowing cord, like the ground model.
-    shin = (z > 0.0016) & (z < 0.0044)
-    pitch = 0.0009
-    phase = np.mod(z / pitch + angle, 1.0)
-    d = np.minimum(phase, 1 - phase) * pitch
-    layers.append((line_alpha(d, 0.0001, 0.00004) * shin, GLOW))
-    # Glowing bands where the wraps start and end.
-    layers.append((band_alpha(z, 0.0016, 0.00012), GLOW))
-    layers.append((band_alpha(z, 0.0044, 0.00012), GLOW))
-    # Waistband trim.
-    layers.append((band_alpha(z, z_high - 0.0004, 0.00014), GLOW))
+
+    # Waistband and drawstrings.
+    layers.append((band_alpha(z, WAIST_Z, 0.0003), STRAP))
+    layers.append((band_alpha(z, WAIST_Z - 0.0003, 0.00005), STRAP_EDGE))
+    for s in (-1, 1):
+        a = (s * 0.00012, WAIST_Z - 0.0002)
+        b = (s * 0.0004, WAIST_Z - 0.0013)
+        d = segment_distance(x, z, a, b)
+        layers.append((W_line(d, 0.00006) * front(y), GLOW))
+        layers.append((disc(x, z, b[0], b[1] - 0.0001, 0.00016, 0.0002) * front(y), BONE))
+
+    # Glowing outer seams from the hip to the top of the wraps.
+    seam_d = np.abs(np.abs(angle) - math.pi / 2) * LEG_R
+    outer = (np.sign(angle) == side)
+    layers.append((W_line(seam_d, 0.00006) * outer * dashes(z, 0.0005) * ((z < 0.0118) & (z > 0.0047)), GLOW))
+
+    # Shin wraps: leather bands crossing the shin, tilted alternately, laced with glowing cord.
+    wrap_top, wrap_bottom = 0.0045, 0.0011
+    bands = 4
+    for k in range(bands):
+        zc = wrap_top - (k + 0.5) * (wrap_top - wrap_bottom) / bands
+        tilt = (0.0003 if k % 2 == 0 else -0.0003) * np.sin(angle)
+        a = band_alpha(z, zc + tilt, 0.00017, soft=0.00005)
+        layers.append((a, STRAP))
+        layers.append((band_alpha(z, zc + tilt - 0.0002, 0.00004), STRAP_EDGE))
+    cord = zigzag_alpha(u, z, 0.0006, wrap_top + 0.0001, wrap_bottom, 0.00085, 0.00009)
+    layers.append((cord * front(y), GLOW))
+    layers.append((band_alpha(z, wrap_top + 0.00012, 0.00008), GLOW))
+
+    # The Thunderstag rune on each knee.
+    for s in (-1, 1):
+        layers.append((rune_alpha(pos, s * LEG_X, KNEE_Z, 0.00042, half_width=0.15) * (side == s), GLOW))
 
     img = composite(layers, mask_big.shape[0])
     img[..., 3] *= (mask_big > 0.5)
     return img
-
 
 def main():
     dumps = dump_dir()

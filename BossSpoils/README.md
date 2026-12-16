@@ -1,7 +1,7 @@
 # Boss Spoils
 
 Every Valheim boss drops something extra, and that something becomes gear. The mod
-is built one boss at a time: Eikthyr, The Elder, Bonemass and Moder so far.
+is built one boss at a time: Eikthyr, The Elder, Bonemass, Moder, Yagluth, the Queen and Fader so far.
 
 ## Eikthyr: Mystical Leather
 
@@ -139,6 +139,101 @@ the upgrade cost (1 Dragon Leather, 5 Silver), forge level 3 and +2 armor per le
 Weight and durability are copied from Wolf armor. Every value is in the config file
 and synced from the server.
 
+## Yagluth: Crown of Yagluth
+
+Yagluth now also drops the **Crown of Yagluth**, a helmet ready to wear as it falls,
+alongside his trophy and Torn Spirits. There is one crown per kill (more resources in
+the world settings do not add more). It cannot be crafted, only upgraded at a forge.
+
+| | Crown of Yagluth |
+|---|---|
+| Source | Yagluth drops 1 (chance 100%) |
+| Recipe | none, it cannot be crafted new |
+| Upgrade | at the forge: 5 Black Metal and 1 Torn Spirit per level (5 + 1 to reach quality 2, 10 + 2 for 3, 15 + 3 for 4) |
+| Forge level | 2 for quality 2, up to 4 for quality 4 |
+| Max quality | 4 |
+| Armor | **35**, +2 per level |
+| Durability | 1000, +200 per level |
+| Weight | 3 |
+| Movement speed | no penalty |
+
+The Padded Helmet, for comparison, gives 26 armor. The crown is a blackened iron band
+with jagged spikes, tallest at the front, ember cracks and an amber fire gem. It has
+its own model and icon, glows a faint ember orange on the ground (not while worn) and
+sits on the head without hiding the hair or beard.
+
+### Balance notes
+
+Michael set the drop (a crown from Yagluth) and the 35 armor. The rest are guesses:
+the upgrade cost (5 Black Metal and 1 Torn Spirit per level), +2 armor per level and
+the forge levels. Durability, weight and max quality are copied from the Padded
+Helmet. Every value is in the config file and synced from the server.
+
+## The Queen: Poison Fang
+
+The Queen now also drops the **Poison Fang**, a spear ready to use as it falls,
+alongside her trophy and Majestic Carapace. There is one per kill (more resources in
+the world settings do not add more). It cannot be crafted, only upgraded at a black
+forge. It stabs and throws like the Carapace Spear; a thrown Fang lands on the ground
+to be picked up again.
+
+| | Poison Fang |
+|---|---|
+| Source | the Queen drops 1 (chance 100%) |
+| Recipe | none, it cannot be crafted new |
+| Upgrade | at the black forge: 5 Carapace and 2 Majestic Carapace per level (5 + 2 to reach quality 2, 10 + 4 for 3, 15 + 6 for 4) |
+| Black forge level | 2 for quality 2, up to 4 for quality 4 |
+| Max quality | 4 |
+| Damage | **130 pierce** and **35 poison**, +6 pierce and +3 poison per level |
+| Durability | 250, +50 per level |
+| Weight | 1.5 |
+| Block | 48 |
+
+The Carapace Spear, for comparison, does 115 pierce and no poison. Poison is dealt
+over a few seconds after the hit, on a stab and on a throw (a throw does 1.5 times the
+damage, as with every spear). The Fang is a dark wood shaft banded with chitin, its
+head a central fang between two hooked mandibles around a glowing green gland. It has
+its own model and icon, and glows a faint sickly green on the ground (not in the hand).
+
+### Balance notes
+
+Michael set the drop (a spear from the Queen), the name and the 130 pierce and 35
+poison. The rest are guesses: the upgrade cost (5 Carapace and 2 Majestic Carapace per
+level), +6 pierce and +3 poison per level and the black forge levels. Durability,
+weight, block and the attacks are copied from the Carapace Spear. Every value is in
+the config file and synced from the server.
+
+## Fader: Emerald Flame Staff
+
+Fader now also drops the **Emerald Flame Staff**, ready to use as it falls, alongside
+its trophy and its own drop. There is one per kill. It cannot be crafted, only upgraded
+at a galdr table. It casts like the Staff of Embers, but its fireballs are green and
+burn and poison instead of burning and bludgeoning.
+
+| | Emerald Flame Staff |
+|---|---|
+| Source | Fader drops 1 (chance 100%) |
+| Recipe | none, it cannot be crafted new |
+| Upgrade | at the galdr table: 5 Flametal and 1 of Fader's drop per level (5 + 1 to reach quality 2, 10 + 2 for 3, 15 + 3 for 4) |
+| Galdr table level | 2 for quality 2, up to 4 for quality 4 |
+| Max quality | 4 |
+| Damage | **180 fire** and **60 poison** per fireball, +10 fire and +4 poison per level, no blunt |
+| Eitr | **45** per fireball |
+
+The Staff of Embers, for comparison, does 120 fire and 120 blunt for 35 eitr. Poison is
+dealt over a few seconds after the hit. The staff is the Dragon's Talon design: a dark
+flametal shaft, with three talons clutching an emerald orb and green flame above it. The
+head flames and light are green and sit on the orb; the fireball, its light and its
+explosion are green too. It has its own model and icon, and glows green on the ground.
+
+### Balance notes
+
+Michael set the drop (a staff from Fader), the name, the 180 fire and 60 poison and the
+45 eitr. The rest are guesses: the upgrade cost, +10 fire and +4 poison per level, and
+the galdr table as the upgrade station. The secondary attack, durability and weight are
+copied from the Staff of Embers. Every value is in the config file and synced from the
+server.
+
 ## Install
 
 1. Install [BepInExPack Valheim](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/)
@@ -175,6 +270,27 @@ Every player and the server need the mod.
 - **Moder - Set bonus**: on/off, movement speed (0.15), slash and pierce damage
   (0.15 each) and attack stamina reduction (0.1).
 - **Moder - Visuals**: the ground glow (client side).
+- **Yagluth - Drop**: on/off, amount (1), chance (1.0), one crown per nearby player.
+- **Yagluth - Crown of Yagluth**: armor (35) and per level (2), durability, weight,
+  max quality (4).
+- **Yagluth - Crown upgrades**: on/off, Black Metal (5) and Torn Spirit (1) per level,
+  base forge level (1). Off keeps the crown at its quality; it can still be repaired.
+- **Yagluth - Visuals**: the ground glow and whether the crown hides the hair (client
+  side).
+- **The Queen - Drop**: on/off, amount (1), chance (1.0), one per nearby player.
+- **The Queen - Poison Fang**: pierce (130) and poison (35) damage and their per-level
+  amounts (6 and 3), max quality (4).
+- **The Queen - Poison Fang upgrades**: on/off, Carapace (5) and Majestic Carapace (2)
+  per level, base black forge level (1). Off keeps the spear at its quality; it can
+  still be repaired.
+- **The Queen - Visuals**: the ground glow (client side).
+- **Fader - Drop**: on/off, amount (1), chance (1.0), one per nearby player.
+- **Fader - Emerald Flame Staff**: fire (180) and poison (60) damage and their per-level
+  amounts (10 and 4), eitr per shot (45), max quality (4).
+- **Fader - Emerald Flame Staff upgrades**: on/off, Flametal (5) and Fader's drop (1)
+  per level, base galdr table level (1). Off keeps the staff at its quality; it can
+  still be repaired.
+- **Fader - Visuals**: the ground glow (client side).
 - **Developer**: test and dump switches, all off by default. Leave them off.
 
 Changes made in game with a config manager apply immediately.
@@ -182,7 +298,7 @@ Changes made in game with a config manager apply immediately.
 ## For developers
 
 - `bossspoils_selftest` (console): checks items, recipes, icons, models, status
-  effects and both bosses' drop tables, and logs PASS/FAIL lines.
+  effects and every boss's drop table, and logs PASS/FAIL lines.
 - **Developer / Run in-game test**: on the next start, the game loads a throwaway
   character and world named `BossSpoilsTest`, kills Eikthyr twice, picks up the
   leather, builds a workbench, crafts and upgrades both pieces, equips them, checks
@@ -191,7 +307,11 @@ Changes made in game with a config manager apply immediately.
   Bonemass, raises the forge to level 3, crafts and equips the Bone Sword and checks
   that its hits carry spirit damage, then kills Moder, crafts and equips the three
   Dragon pieces and checks armor, Dragon's Tide, its speed, and a sword swing's slash
-  damage and stamina against a swing without the set. It saves
+  damage and stamina against a swing without the set, then kills Yagluth, picks up
+  the crown, wears it and checks armor and the worn model, and upgrades it to quality
+  2 at the forge, then kills the Queen, picks up the Poison Fang, checks its damage and
+  tooltip, stabs and throws it at a boar and checks the poison lands, builds a black
+  forge and upgrades the spear to quality 2. It saves
   screenshots and `results.txt` to
   `BossSpoils/dumps/e2e`. The character and world are recreated on every run.
 - `bossspoils_dump` (console, or **Developer / Dump reference data**): writes the
@@ -201,7 +321,9 @@ Changes made in game with a config manager apply immediately.
   Sword models are built against. For helmets it writes `held_HelmetDrake`,
   `helmet_mount.txt` (where the player wears a helmet) and
   `player_head_in_helmet_space.obj` (the head in the helmet's space), which the
-  Dragon Helmet is fitted against.
+  Dragon Helmet and the Crown of Yagluth are fitted against. `held_SpearCarapace`
+  gives the Carapace Spear's long axis, grip and cross-section, which the Poison Fang is
+  built against; meshes the game keeps on the GPU only are read back from it.
   Dumps are game data and are never committed.
 
 See the repository README for building from source and regenerating the art.
