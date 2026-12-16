@@ -188,6 +188,7 @@ namespace BossSpoils.Bosses.Eikthyr
 
                 _setEffect.m_runStaminaDrainModifier = -_config.SetRunStaminaReduction.Value;
                 _setEffect.m_jumpStaminaUseModifier = -_config.SetJumpStaminaReduction.Value;
+                _setEffect.m_speedModifier = _config.SetSpeedBonus.Value;
 
                 foreach (CustomItem piece in new[] { _tunic, _pants })
                 {

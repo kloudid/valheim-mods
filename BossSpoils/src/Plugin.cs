@@ -2,6 +2,9 @@ using System.Collections.Generic;
 using BepInEx;
 using BossSpoils.Bosses;
 using BossSpoils.Bosses.Eikthyr;
+using BossSpoils.Bosses.Bonemass;
+using BossSpoils.Bosses.Elder;
+using BossSpoils.Bosses.Moder;
 using BossSpoils.Core;
 using BossSpoils.Diagnostics;
 using HarmonyLib;
@@ -22,7 +25,7 @@ namespace BossSpoils
     {
         public const string ModGuid = "kloudid.BossSpoils";
         public const string ModName = "Boss Spoils";
-        public const string ModVersion = "0.1.0";
+        public const string ModVersion = "0.4.0";
 
         internal static Plugin Instance { get; private set; }
 
@@ -39,6 +42,9 @@ namespace BossSpoils
             LocalizationLoader.LoadAll();
 
             _modules.Add(new EikthyrModule());
+            _modules.Add(new ElderModule());
+            _modules.Add(new BonemassModule());
+            _modules.Add(new ModerModule());
 
             foreach (IBossModule module in _modules)
             {

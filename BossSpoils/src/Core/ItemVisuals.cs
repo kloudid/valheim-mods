@@ -31,7 +31,12 @@ namespace BossSpoils.Core
         private static readonly int Metallic = Shader.PropertyToID("_Metallic");
         private static readonly int Cutoff = Shader.PropertyToID("_Cutoff");
 
-        public static bool ReplaceGroundModel(GameObject prefab, string meshPath, ModelTextures textures)
+        /// <param name="meshInAttachSpace">
+        /// False (armor, materials): the mesh is authored around the prefab root. True (weapons and
+        /// tools): the mesh is authored in the space of the "attach" child, which is the object
+        /// Valheim puts in the player's hand, so its origin is the grip.
+        /// </param>
+        public static bool ReplaceGroundModel(GameObject prefab, string meshPath, ModelTextures textures, bool meshInAttachSpace = false)
         {
             Mesh mesh = ModAssets.LoadMesh(meshPath);
             if (mesh == null)
@@ -40,8 +45,11 @@ namespace BossSpoils.Core
                 return false;
             }
 
+            // Weapons keep their particle effects (the dropped-item sparkle and the upgrade glow);
+            // only their meshes are swapped.
             List<Renderer> vanillaRenderers = prefab.GetComponentsInChildren<Renderer>(true)
                 .Where(r => !IsWornPart(prefab.transform, r.transform))
+                .Where(r => !meshInAttachSpace || r is MeshRenderer || r is SkinnedMeshRenderer)
                 .ToList();
 
             Material template = PickTemplate(vanillaRenderers);
@@ -50,9 +58,12 @@ namespace BossSpoils.Core
 
             // Hide the vanilla ground model. Child objects are disabled rather than
             // destroyed so nothing that references them breaks.
+            Transform attach = prefab.transform.Find("attach");
             foreach (Renderer renderer in vanillaRenderers)
             {
-                if (renderer.transform == prefab.transform)
+                // The root and "attach" must stay active (attach is what goes in the hand),
+                // so a renderer sitting on them is switched off instead.
+                if (renderer.transform == prefab.transform || renderer.transform == attach)
                 {
                     renderer.enabled = false;
                 }
@@ -77,7 +88,7 @@ namespace BossSpoils.Core
 
             // Item stands copy the "attach" child when it exists, so the new model goes
             // inside it; otherwise it hangs directly off the prefab root.
-            Transform parent = prefab.transform.Find("attach") ?? prefab.transform;
+            Transform parent = attach ?? prefab.transform;
             parent.gameObject.SetActive(true);
             Transform existing = parent.Find(VisualName);
             if (existing != null)
@@ -89,16 +100,25 @@ namespace BossSpoils.Core
             visual.layer = prefab.layer;
             visual.transform.SetParent(parent, false);
 
-            // Line the model up with the prefab root whatever offset "attach" has, so the
-            // Blender model's origin is the item's origin and the collider below fits it.
-            visual.transform.position = prefab.transform.position;
-            visual.transform.rotation = prefab.transform.rotation;
-            Vector3 parentScale = parent.lossyScale;
-            Vector3 rootScale = prefab.transform.lossyScale;
-            visual.transform.localScale = new Vector3(
-                rootScale.x / Mathf.Max(0.0001f, parentScale.x),
-                rootScale.y / Mathf.Max(0.0001f, parentScale.y),
-                rootScale.z / Mathf.Max(0.0001f, parentScale.z));
+            if (meshInAttachSpace)
+            {
+                visual.transform.localPosition = Vector3.zero;
+                visual.transform.localRotation = Quaternion.identity;
+                visual.transform.localScale = Vector3.one;
+            }
+            else
+            {
+                // Line the model up with the prefab root whatever offset "attach" has, so the
+                // Blender model's origin is the item's origin and the collider below fits it.
+                visual.transform.position = prefab.transform.position;
+                visual.transform.rotation = prefab.transform.rotation;
+                Vector3 parentScale = parent.lossyScale;
+                Vector3 rootScale = prefab.transform.lossyScale;
+                visual.transform.localScale = new Vector3(
+                    rootScale.x / Mathf.Max(0.0001f, parentScale.x),
+                    rootScale.y / Mathf.Max(0.0001f, parentScale.y),
+                    rootScale.z / Mathf.Max(0.0001f, parentScale.z));
+            }
 
             visual.AddComponent<MeshFilter>().sharedMesh = mesh;
             var meshRenderer = visual.AddComponent<MeshRenderer>();
@@ -107,11 +127,23 @@ namespace BossSpoils.Core
             // A box that hugs the mesh keeps the item from sinking into the ground or
             // rolling away. A little padding stops thin hides from tunnelling.
             var box = prefab.AddComponent<BoxCollider>();
-            Bounds bounds = mesh.bounds;
+            Bounds bounds = BoundsInRootSpace(prefab.transform, visual.transform, mesh.bounds);
             box.center = bounds.center;
             box.size = Vector3.Max(bounds.size, new Vector3(0.05f, 0.05f, 0.05f));
 
             return true;
+        }
+
+        private static Bounds BoundsInRootSpace(Transform root, Transform visual, Bounds local)
+        {
+            var result = new Bounds(root.InverseTransformPoint(visual.TransformPoint(local.center)), Vector3.zero);
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = local.center + Vector3.Scale(local.extents,
+                    new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                result.Encapsulate(root.InverseTransformPoint(visual.TransformPoint(corner)));
+            }
+            return result;
         }
 
         /// <summary>A soft coloured light so the item is easy to spot at night.</summary>

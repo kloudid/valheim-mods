@@ -1,4 +1,5 @@
 # Rebuilds every Blender-made asset of the mods and checks the exported meshes.
+# (The design concept renders are separate: art/blender/*_concepts.py.)
 #
 #   ./art/build_art.ps1            full quality (about 2 minutes)
 #   ./art/build_art.ps1 -Quick     fast, lower quality bakes for iterating
@@ -33,11 +34,15 @@ function Invoke-Blender([string]$script, [string[]]$scriptArgs) {
 $itemArgs = @()
 if ($Quick) { $itemArgs += '--quick' }
 Invoke-Blender 'eikthyr_items.py' $itemArgs
+Invoke-Blender 'elder_items.py' $itemArgs
+Invoke-Blender 'bonemass_items.py' $itemArgs
+Invoke-Blender 'moder_items.py' $itemArgs
 
 if ($Worn) {
     $wornArgs = @()
     if ($Dumps) { $wornArgs += $Dumps }
     Invoke-Blender 'eikthyr_worn.py' $wornArgs
+    Invoke-Blender 'moder_worn.py' $wornArgs
 }
 
 Invoke-Blender 'verify_vmesh.py' @()
