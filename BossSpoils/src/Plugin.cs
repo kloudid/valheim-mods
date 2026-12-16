@@ -4,7 +4,10 @@ using BossSpoils.Bosses;
 using BossSpoils.Bosses.Eikthyr;
 using BossSpoils.Bosses.Bonemass;
 using BossSpoils.Bosses.Elder;
+using BossSpoils.Bosses.Fader;
 using BossSpoils.Bosses.Moder;
+using BossSpoils.Bosses.Queen;
+using BossSpoils.Bosses.Yagluth;
 using BossSpoils.Core;
 using BossSpoils.Diagnostics;
 using HarmonyLib;
@@ -25,7 +28,7 @@ namespace BossSpoils
     {
         public const string ModGuid = "kloudid.BossSpoils";
         public const string ModName = "Boss Spoils";
-        public const string ModVersion = "0.4.0";
+        public const string ModVersion = "0.7.0";
 
         internal static Plugin Instance { get; private set; }
 
@@ -45,6 +48,9 @@ namespace BossSpoils
             _modules.Add(new ElderModule());
             _modules.Add(new BonemassModule());
             _modules.Add(new ModerModule());
+            _modules.Add(new YagluthModule());
+            _modules.Add(new QueenModule());
+            _modules.Add(new FaderModule());
 
             foreach (IBossModule module in _modules)
             {

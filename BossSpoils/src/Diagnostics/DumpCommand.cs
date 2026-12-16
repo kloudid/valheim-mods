@@ -40,23 +40,68 @@ namespace BossSpoils.Diagnostics
             Directory.CreateDirectory(folder);
 
             Try("player", () => DumpPlayer(folder));
-            foreach (string armor in new[] { "ArmorLeatherChest", "ArmorLeatherLegs", "ArmorTrollLeatherChest", "ArmorTrollLeatherLegs", "ArmorWolfChest", "ArmorWolfLegs", "HelmetDrake" })
+            foreach (string armor in new[] { "ArmorLeatherChest", "ArmorLeatherLegs", "ArmorTrollLeatherChest", "ArmorTrollLeatherLegs", "ArmorWolfChest", "ArmorWolfLegs", "HelmetDrake", "HelmetPadded" })
             {
                 Try(armor, () => DumpArmor(folder, armor));
             }
-            foreach (string item in new[] { "DeerHide", "LeatherScraps", "ArmorLeatherChest", "TrophyEikthyr", "HardAntler", "Root", "ElderBark", "TrophyTheElder", "BoneFragments", "TrophyBonemass", "WolfPelt", "DragonTear", "TrophyDragonQueen" })
+            foreach (string item in new[] { "DeerHide", "LeatherScraps", "ArmorLeatherChest", "TrophyEikthyr", "HardAntler", "Root", "ElderBark", "TrophyTheElder", "BoneFragments", "TrophyBonemass", "WolfPelt", "DragonTear", "TrophyDragonQueen", "YagluthDrop", "TrophyGoblinKing", "QueenDrop", "TrophySeekerQueen", "Carapace", "Eitr", "FaderDrop", "TrophyFader", "FlametalNew" })
             {
                 Try(item, () => DumpItem(folder, item));
             }
-            foreach (string weapon in new[] { "MaceIron", "Root", "MaceRootbound", "SwordIron", "BoneFragments", "HelmetDrake" })
+            foreach (string weapon in new[] { "MaceIron", "Root", "MaceRootbound", "SwordIron", "BoneFragments", "HelmetDrake", "SpearCarapace", "StaffFireball" })
             {
                 Try(weapon, () => DumpHeld(folder, weapon));
+                ItemDrop.ItemData.SharedData weaponShared = PrefabManager.Instance.GetPrefab(weapon)?.GetComponent<ItemDrop>()?.m_itemData.m_shared;
+                foreach (GameObject projectile in new[] { weaponShared?.m_attack?.m_attackProjectile, weaponShared?.m_secondaryAttack?.m_attackProjectile }
+                             .Where(p => p != null).Distinct())
+                {
+                    Try(projectile.name, () => DumpHeld(folder, projectile.name));
+                    GameObject onHit = projectile.GetComponent<Projectile>()?.m_spawnOnHit;
+                    if (onHit != null)
+                    {
+                        Try(onHit.name, () => DumpHeld(folder, onHit.name));
+                    }
+                    foreach (EffectList.EffectData effect in projectile.GetComponent<Projectile>()?.m_hitEffects?.m_effectPrefabs ?? new EffectList.EffectData[0])
+                    {
+                        if (effect?.m_prefab != null && weapon == "StaffFireball")
+                        {
+                            Try(effect.m_prefab.name, () => DumpHeld(folder, effect.m_prefab.name));
+                        }
+                    }
+                }
             }
+            Try("magic recipes", () => DumpMagicRecipes(folder));
             Try("helmet mount", () => DumpHelmetMount(folder));
             Try("Dragon", () => DumpBoss(folder, "Dragon"));
+            Try("GoblinKing", () => DumpBoss(folder, "GoblinKing"));
+            Try("SeekerQueen", () => DumpBoss(folder, "SeekerQueen"));
+            Try("Fader", () => DumpBoss(folder, "Fader"));
 
             Log.Info($"Dump written to {folder}");
             return folder;
+        }
+
+        /// <summary>Where each magic weapon is made, to pick the station for a new staff.</summary>
+        private static void DumpMagicRecipes(string folder)
+        {
+            var text = new StringBuilder();
+            foreach (Recipe recipe in ObjectDB.instance.m_recipes.Where(r => r != null && r.m_item != null))
+            {
+                ItemDrop.ItemData.SharedData shared = recipe.m_item.m_itemData.m_shared;
+                if (shared.m_skillType != Skills.SkillType.ElementalMagic && shared.m_skillType != Skills.SkillType.BloodMagic)
+                {
+                    continue;
+                }
+                text.AppendLine($"{recipe.m_item.name} ({Localization.instance?.Localize(shared.m_name)}, {shared.m_skillType}): station {(recipe.m_craftingStation != null ? recipe.m_craftingStation.name : "none")} lvl {recipe.m_minStationLevel} needs " +
+                    string.Join(", ", recipe.m_resources.Select(r => $"{(r.m_resItem != null ? r.m_resItem.name : "null")} {r.m_amount}(+{r.m_amountPerLevel}/lvl)")) +
+                    $" | eitr {shared.m_attack?.m_attackEitr} damages {Damages(shared.m_damages)}");
+            }
+            File.WriteAllText(Path.Combine(folder, "recipes_magic.txt"), text.ToString());
+        }
+
+        private static string Effects(EffectList list)
+        {
+            return list?.m_effectPrefabs == null ? "" : string.Join(", ", list.m_effectPrefabs.Where(e => e?.m_prefab != null).Select(e => e.m_prefab.name + (e.m_enabled ? "" : " (off)")));
         }
 
         private static void Try(string what, Action action)
@@ -115,12 +160,16 @@ namespace BossSpoils.Diagnostics
             var text = new StringBuilder();
             text.AppendLine($"# {prefabName}");
             text.AppendLine($"## shared: type={shared.m_itemType} armor={shared.m_armor}+{shared.m_armorPerLevel}/lvl durability={shared.m_maxDurability}+{shared.m_durabilityPerLevel}/lvl weight={shared.m_weight} movement={shared.m_movementModifier} quality={shared.m_maxQuality} set={shared.m_setName} x{shared.m_setSize} -> {(shared.m_setStatusEffect != null ? shared.m_setStatusEffect.name : "none")} equipSE={(shared.m_equipStatusEffect != null ? shared.m_equipStatusEffect.name : "none")}");
+            Recipe recipe = ObjectDB.instance?.m_recipes.FirstOrDefault(r => r != null && r.m_item != null && r.m_item.name == prefabName);
+            text.AppendLine(recipe == null ? "## recipe: none found"
+                : $"## recipe: station {(recipe.m_craftingStation != null ? recipe.m_craftingStation.name : "none")} lvl {recipe.m_minStationLevel} upgradeOnly {recipe.m_noCraftOnlyUpgrade} needs " +
+                  string.Join(", ", recipe.m_resources.Select(r => $"{(r.m_resItem != null ? r.m_resItem.name : "null")} {r.m_amount}(+{r.m_amountPerLevel}/lvl)")));
             text.AppendLine($"## helmet: hideHair={shared.m_helmetHideHair} hideBeard={shared.m_helmetHideBeard} hairSettings={shared.m_helmetHairSettings?.Count ?? 0} beardSettings={shared.m_helmetBeardSettings?.Count ?? 0}");
             text.AppendLine("## hierarchy");
             foreach (Transform t in prefab.GetComponentsInChildren<Transform>(true))
             {
                 string comps = string.Join(", ", t.GetComponents<Component>().Select(c => c.GetType().Name));
-                text.AppendLine($"{PathOf(prefab.transform, t)}  [{comps}]  active={t.gameObject.activeSelf} pos={V(t.localPosition)} rot={V(t.localEulerAngles)} scale={V(t.localScale)}");
+                text.AppendLine($"{PathOf(prefab.transform, t)}  [{comps}]  active={t.gameObject.activeSelf} layer={LayerMask.LayerToName(t.gameObject.layer)} pos={V(t.localPosition)} rot={V(t.localEulerAngles)} scale={V(t.localScale)}");
             }
 
             if (shared.m_armorMaterial != null)
@@ -152,6 +201,11 @@ namespace BossSpoils.Diagnostics
         {
             GameObject prefab = PrefabManager.Instance.GetPrefab(prefabName);
             var text = new StringBuilder();
+            ItemDrop.ItemData.SharedData itemShared = prefab.GetComponent<ItemDrop>()?.m_itemData.m_shared;
+            if (itemShared != null)
+            {
+                text.AppendLine($"# {prefabName}: name {itemShared.m_name} ({Localization.instance?.Localize(itemShared.m_name)}) type {itemShared.m_itemType}");
+            }
             foreach (Renderer renderer in prefab.GetComponentsInChildren<Renderer>(true))
             {
                 text.AppendLine($"## {PathOf(prefab.transform, renderer.transform)} ({renderer.GetType().Name}) bounds={renderer.bounds.size}");
@@ -173,6 +227,105 @@ namespace BossSpoils.Diagnostics
         /// reported in attach space. The OBJ uses the same convention as the body dump: X is
         /// mirrored, so Blender's OBJ import (forward -Z, up Y) gives Blender = (-ux, -uz, uy).
         /// </summary>
+        /// <summary>
+        /// Vanilla meshes are usually not CPU-readable. Their GPU buffers still are: read the
+        /// positions, first UVs and triangles back and build a readable copy for the OBJ.
+        /// </summary>
+        private static Mesh GpuReadableCopy(Mesh source, StringBuilder text)
+        {
+            try
+            {
+                int count = source.vertexCount;
+                Vector3[] positions = ReadAttribute(source, UnityEngine.Rendering.VertexAttribute.Position, count, 3)
+                    ?.Select(a => new Vector3(a[0], a[1], a[2])).ToArray();
+                if (positions == null)
+                {
+                    text.AppendLine("(GPU readback: no positions)");
+                    return null;
+                }
+                Vector2[] uvs = source.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0)
+                    ? ReadAttribute(source, UnityEngine.Rendering.VertexAttribute.TexCoord0, count, 2)?.Select(a => new Vector2(a[0], a[1])).ToArray()
+                    : null;
+
+                source.indexBufferTarget |= GraphicsBuffer.Target.Raw;
+                int[] indices;
+                using (GraphicsBuffer ib = source.GetIndexBuffer())
+                {
+                    var request = UnityEngine.Rendering.AsyncGPUReadback.Request(ib);
+                    request.WaitForCompletion();
+                    if (request.hasError)
+                    {
+                        text.AppendLine("(GPU readback of the index buffer failed)");
+                        return null;
+                    }
+                    indices = source.indexFormat == UnityEngine.Rendering.IndexFormat.UInt16
+                        ? request.GetData<ushort>().Select(i => (int)i).ToArray()
+                        : request.GetData<int>().ToArray();
+                }
+
+                var copy = new Mesh { name = source.name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                copy.vertices = positions;
+                if (uvs != null && uvs.Length == count)
+                {
+                    copy.uv = uvs;
+                }
+                copy.subMeshCount = source.subMeshCount;
+                for (int s = 0; s < source.subMeshCount; s++)
+                {
+                    UnityEngine.Rendering.SubMeshDescriptor sub = source.GetSubMesh(s);
+                    int[] tris = new int[sub.indexCount];
+                    for (int i = 0; i < sub.indexCount; i++)
+                    {
+                        tris[i] = indices[sub.indexStart + i] + sub.baseVertex;
+                    }
+                    copy.SetTriangles(tris, s, false);
+                }
+                copy.RecalculateBounds();
+                text.AppendLine($"(read back from the GPU: {count} vertices, {indices.Length / 3} triangles)");
+                return copy;
+            }
+            catch (Exception ex)
+            {
+                text.AppendLine($"(GPU readback failed: {ex.Message})");
+                return null;
+            }
+        }
+
+        private static float[][] ReadAttribute(Mesh mesh, UnityEngine.Rendering.VertexAttribute attribute, int count, int components)
+        {
+            int stream = mesh.GetVertexAttributeStream(attribute);
+            int offset = mesh.GetVertexAttributeOffset(attribute);
+            UnityEngine.Rendering.VertexAttributeFormat format = mesh.GetVertexAttributeFormat(attribute);
+            int stride = mesh.GetVertexBufferStride(stream);
+            mesh.vertexBufferTarget |= GraphicsBuffer.Target.Raw;
+            using (GraphicsBuffer vb = mesh.GetVertexBuffer(stream))
+            {
+                var request = UnityEngine.Rendering.AsyncGPUReadback.Request(vb);
+                request.WaitForCompletion();
+                if (request.hasError)
+                {
+                    return null;
+                }
+                byte[] data = request.GetData<byte>().ToArray();
+                var result = new float[count][];
+                for (int v = 0; v < count; v++)
+                {
+                    result[v] = new float[components];
+                    for (int c = 0; c < components; c++)
+                    {
+                        int at = v * stride + offset;
+                        result[v][c] = format == UnityEngine.Rendering.VertexAttributeFormat.Float16
+                            ? Mathf.HalfToFloat(BitConverter.ToUInt16(data, at + c * 2))
+                            : BitConverter.ToSingle(data, at + c * 4);
+                    }
+                }
+                return result;
+            }
+        }
+
+        private static string Damages(HitData.DamageTypes d) =>
+            $"blunt={d.m_blunt} slash={d.m_slash} pierce={d.m_pierce} chop={d.m_chop} pickaxe={d.m_pickaxe} fire={d.m_fire} frost={d.m_frost} lightning={d.m_lightning} poison={d.m_poison} spirit={d.m_spirit}";
+
         private static void DumpHeld(string folder, string prefabName)
         {
             GameObject prefab = PrefabManager.Instance.GetPrefab(prefabName);
@@ -196,7 +349,7 @@ namespace BossSpoils.Diagnostics
             foreach (Transform t in prefab.GetComponentsInChildren<Transform>(true))
             {
                 string comps = string.Join(", ", t.GetComponents<Component>().Select(c => c.GetType().Name));
-                text.AppendLine($"{PathOf(prefab.transform, t)}  [{comps}]  active={t.gameObject.activeSelf} pos={V(t.localPosition)} rot={V(t.localEulerAngles)} scale={V(t.localScale)}");
+                text.AppendLine($"{PathOf(prefab.transform, t)}  [{comps}]  active={t.gameObject.activeSelf} layer={LayerMask.LayerToName(t.gameObject.layer)} pos={V(t.localPosition)} rot={V(t.localEulerAngles)} scale={V(t.localScale)}");
             }
 
             var meshes = new System.Collections.Generic.List<(Mesh mesh, Matrix4x4 toSpace, string name)>();
@@ -217,13 +370,14 @@ namespace BossSpoils.Diagnostics
                     }
                     text.AppendLine($"mesh bounds local min={V(b.min)} max={V(b.max)}");
                     text.AppendLine($"mesh bounds in {space.name} min={V(inSpace.min)} max={V(inSpace.max)} size={V(inSpace.size)}");
-                    if (!mesh.isReadable)
+                    Mesh usable = mesh.isReadable ? mesh : GpuReadableCopy(mesh, text);
+                    if (usable == null)
                     {
                         text.AppendLine("(mesh is not readable, so it is left out of the OBJ)");
                     }
                     else if (!(renderer is ParticleSystemRenderer) && renderer.transform.IsChildOf(space))
                     {
-                        meshes.Add((mesh, toSpace, renderer.name));
+                        meshes.Add((usable, toSpace, renderer.name));
                     }
                 }
                 foreach (Material m in renderer.sharedMaterials)
@@ -244,6 +398,94 @@ namespace BossSpoils.Diagnostics
                 text.AppendLine($"## shared: type={shared.m_itemType} weight={shared.m_weight} durability={shared.m_maxDurability}+{shared.m_durabilityPerLevel} quality={shared.m_maxQuality}");
                 text.AppendLine($"damages blunt={shared.m_damages.m_blunt} slash={shared.m_damages.m_slash} pierce={shared.m_damages.m_pierce} poison={shared.m_damages.m_poison} per level blunt={shared.m_damagesPerLevel.m_blunt}");
                 text.AppendLine($"attack={shared.m_attack?.m_attackAnimation} secondary={shared.m_secondaryAttack?.m_attackAnimation} attackStatus={(shared.m_attackStatusEffect != null ? shared.m_attackStatusEffect.name : "none")} chance={shared.m_attackStatusEffectChance}");
+                text.AppendLine($"damages: {Damages(shared.m_damages)}");
+                text.AppendLine($"damages per level: {Damages(shared.m_damagesPerLevel)}");
+                text.AppendLine($"skill={shared.m_skillType} block={shared.m_blockPower}+{shared.m_blockPowerPerLevel} parry={shared.m_timedBlockBonus} knockback={shared.m_attackForce} backstab={shared.m_backstabBonus} useDurabilityDrain={shared.m_useDurabilityDrain}");
+                foreach ((string label, Attack attack) in new[] { ("primary", shared.m_attack), ("secondary", shared.m_secondaryAttack) })
+                {
+                    if (attack == null)
+                    {
+                        continue;
+                    }
+                    text.AppendLine($"{label} attack: type={attack.m_attackType} anim={attack.m_attackAnimation} stamina={attack.m_attackStamina} eitr={attack.m_attackEitr} range={attack.m_attackRange} height={attack.m_attackHeight} offset={attack.m_attackOffset} originJoint={attack.m_attackOriginJoint} useCharacterFacing={attack.m_useCharacterFacing} projectiles={attack.m_projectiles} accuracy={attack.m_projectileAccuracy} projectile={(attack.m_attackProjectile != null ? attack.m_attackProjectile.name : "none")} projectileVel={attack.m_projectileVel} consumeItem={attack.m_consumeItem} multiplier={attack.m_damageMultiplier}");
+                }
+                Recipe recipe = ObjectDB.instance?.m_recipes.FirstOrDefault(r => r != null && r.m_item != null && r.m_item.name == prefabName);
+                if (recipe != null)
+                {
+                    text.AppendLine($"## recipe: station {(recipe.m_craftingStation != null ? recipe.m_craftingStation.name : "none")} lvl {recipe.m_minStationLevel} upgradeOnly {recipe.m_noCraftOnlyUpgrade} needs " +
+                        string.Join(", ", recipe.m_resources.Select(r => $"{(r.m_resItem != null ? r.m_resItem.name : "null")} {r.m_amount}(+{r.m_amountPerLevel}/lvl)")));
+                }
+            }
+
+            Projectile projectileInfo = prefab.GetComponent<Projectile>();
+            if (projectileInfo != null)
+            {
+                text.AppendLine($"## projectile: damage {Damages(projectileInfo.m_damage)} aoe={projectileInfo.m_aoe} spawnOnHit={(projectileInfo.m_spawnOnHit != null ? projectileInfo.m_spawnOnHit.name : "none")} ttl={projectileInfo.m_ttl} gravity={projectileInfo.m_gravity} respawnItem={projectileInfo.m_respawnItemOnHit} canChangeVisuals={projectileInfo.m_canChangeVisuals}");
+                text.AppendLine($"## projectile effects: hit [{Effects(projectileInfo.m_hitEffects)}] hitWater [{Effects(projectileInfo.m_hitWaterEffects)}] spawnOnTtl={projectileInfo.m_spawnOnTtl} visual={(projectileInfo.m_visual != null ? projectileInfo.m_visual.name : "none")}");
+            }
+            Aoe aoeInfo = prefab.GetComponent<Aoe>();
+            if (aoeInfo != null)
+            {
+                text.AppendLine($"## aoe: damage {Damages(aoeInfo.m_damage)} per level {Damages(aoeInfo.m_damagePerLevel)} radius={aoeInfo.m_radius} useAttackSettings={aoeInfo.m_useAttackSettings} useTriggers={aoeInfo.m_useTriggers} ttl={aoeInfo.m_ttl}");
+            }
+            foreach (ParticleSystem ps in prefab.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                ParticleSystem.MainModule main = ps.main;
+                text.AppendLine($"particles {PathOf(prefab.transform, ps.transform)}: startColor mode {main.startColor.mode} color {main.startColor.color} min {main.startColor.colorMin} max {main.startColor.colorMax}, colorOverLifetime {ps.colorOverLifetime.enabled}, trails {ps.trails.enabled}");
+            }
+            foreach (Light light in prefab.GetComponentsInChildren<Light>(true))
+            {
+                text.AppendLine($"light {PathOf(prefab.transform, light.transform)}: color {light.color} intensity {light.intensity} range {light.range}");
+            }
+            foreach (TrailRenderer trail in prefab.GetComponentsInChildren<TrailRenderer>(true))
+            {
+                text.AppendLine($"trail {PathOf(prefab.transform, trail.transform)}: start {trail.startColor} end {trail.endColor} material {(trail.sharedMaterial != null ? trail.sharedMaterial.name : "none")}");
+            }
+
+            if (meshes.Count > 0)
+            {
+                // Long-item summary: the attach origin is the grip (VisEquipment puts it on the
+                // hand joint with no offset), so give where the grip sits along the longest axis.
+                var all = new Bounds(meshes[0].toSpace.MultiplyPoint3x4(meshes[0].mesh.vertices.Length > 0 ? meshes[0].mesh.vertices[0] : Vector3.zero), Vector3.zero);
+                foreach ((Mesh mesh, Matrix4x4 toSpace, string _) in meshes)
+                {
+                    foreach (Vector3 v in mesh.vertices)
+                    {
+                        all.Encapsulate(toSpace.MultiplyPoint3x4(v));
+                    }
+                }
+                Vector3 size = all.size;
+                int axis = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
+                string axisName = "xyz"[axis].ToString();
+                float min = all.min[axis], max = all.max[axis];
+                text.AppendLine($"## long axis ({space.name} space, from vertices): {axisName}, from {min:0.###} to {max:0.###}, length {max - min:0.###}");
+                text.AppendLine($"grip = {space.name} origin, at {axisName}=0: {(0f - min):0.###} from the {axisName}-min end, {(max - 0f):0.###} from the {axisName}-max end");
+                text.AppendLine($"vertex bounds min={V(all.min)} max={V(all.max)} size={V(all.size)}");
+                // Cross-section along the long axis in 12 slices: the widest slices are the head/blade.
+                const int slices = 12;
+                var width = new float[slices];
+                var count = new int[slices];
+                foreach ((Mesh mesh, Matrix4x4 toSpace, string _) in meshes)
+                {
+                    foreach (Vector3 local in mesh.vertices)
+                    {
+                        Vector3 v = toSpace.MultiplyPoint3x4(local);
+                        int slice = Mathf.Clamp((int)((v[axis] - min) / Mathf.Max(0.0001f, max - min) * slices), 0, slices - 1);
+                        float across = 0f;
+                        for (int k = 0; k < 3; k++)
+                        {
+                            if (k != axis)
+                            {
+                                across = Mathf.Max(across, Mathf.Abs(v[k]));
+                            }
+                        }
+                        width[slice] = Mathf.Max(width[slice], across);
+                        count[slice]++;
+                    }
+                }
+                text.AppendLine($"cross-section from {axisName}-min to {axisName}-max (max distance from the axis per slice, vertex count): " +
+                    string.Join(" | ", Enumerable.Range(0, slices).Select(i => $"{min + (max - min) * (i + 0.5f) / slices:0.##}: {width[i]:0.###} ({count[i]})")));
+                text.AppendLine($"{space.name} in root space: pos={V(space == prefab.transform ? Vector3.zero : space.localPosition)} rot={V(space == prefab.transform ? Vector3.zero : space.localEulerAngles)}");
             }
 
             File.WriteAllText(Path.Combine(folder, $"held_{prefabName}.txt"), text.ToString());

@@ -8,7 +8,10 @@ using HarmonyLib;
 using BossSpoils.Bosses.Bonemass;
 using BossSpoils.Bosses.Eikthyr;
 using BossSpoils.Bosses.Elder;
+using BossSpoils.Bosses.Fader;
 using BossSpoils.Bosses.Moder;
+using BossSpoils.Bosses.Queen;
+using BossSpoils.Bosses.Yagluth;
 using BossSpoils.Core;
 using Jotunn.Managers;
 using UnityEngine;
@@ -21,7 +24,7 @@ namespace BossSpoils.Diagnostics
     /// throwaway character, and then plays the mod through:
     ///   kill Eikthyr -> check the drop -> pick it up -> craft the tunic at a level 2
     ///   workbench -> kill again -> craft the pants -> upgrade the tunic -> equip both
-    ///   -> check armor and the set bonus,
+    ///   -> check armor and the set bonus, then the same for The Elder, Bonemass, Moder, Yagluth and the Queen,
     /// taking screenshots along the way. Results are logged as "[E2E] PASS/FAIL" and
     /// written with the screenshots to BossSpoils/dumps/e2e.
     /// Never enable this on a character or world you care about.
@@ -272,6 +275,27 @@ namespace BossSpoils.Diagnostics
             yield return DragonSetChecks(player, moder);
             yield return InventoryShot(player, "inventory_moder");
 
+            // ---- Yagluth
+            YagluthConfig yagluth = Plugin.Instance.Modules.OfType<YagluthModule>().First().Config;
+            yield return StageGroundShots(player, "yagluth_", new[] { YagluthModule.CrownPrefab }, new[] { "crown" });
+            yield return KillYagluthAndCollect(player, yagluth);
+            yield return CrownChecks(player, yagluth);
+            yield return InventoryShot(player, "inventory_yagluth");
+
+            // ---- The Queen
+            QueenConfig queen = Plugin.Instance.Modules.OfType<QueenModule>().First().Config;
+            yield return StageGroundShots(player, "queen_", new[] { QueenModule.SpearPrefab }, new[] { "fang" });
+            yield return KillQueenAndCollect(player, queen);
+            yield return PoisonFangChecks(player, queen);
+            yield return InventoryShot(player, "inventory_queen");
+
+            // ---- Fader
+            FaderConfig fader = Plugin.Instance.Modules.OfType<FaderModule>().First().Config;
+            yield return StageGroundShots(player, "fader_", new[] { FaderModule.StaffPrefab }, new[] { "staff" });
+            yield return KillFaderAndCollect(player, fader);
+            yield return EmeraldStaffChecks(player, fader);
+            yield return InventoryShot(player, "inventory_fader");
+
             Finish();
         }
 
@@ -399,6 +423,33 @@ namespace BossSpoils.Diagnostics
             return KillBossAndCollect(player, "moder", "Dragon", player.transform.position + forward * 16f + right * 10f,
                 ModerModule.LeatherPrefab, DragonLeatherToken, "Dragon Leather", expected,
                 new[] { "DragonTear", "TrophyDragonQueen" }, "moder_drop", cameraFromPlayerSide: true);
+        }
+
+        private static IEnumerator KillYagluthAndCollect(Player player, YagluthConfig config)
+        {
+            Vector3 forward = Flat(player.transform.forward);
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            return KillBossAndCollect(player, "yagluth", "GoblinKing", player.transform.position + forward * 18f - right * 10f,
+                YagluthModule.CrownPrefab, YagluthModule.CrownToken, "Crown of Yagluth", config.DropAmount.Value,
+                new[] { "TrophyGoblinKing", "YagluthDrop" }, "yagluth_drop", cameraFromPlayerSide: true);
+        }
+
+        private static IEnumerator KillQueenAndCollect(Player player, QueenConfig config)
+        {
+            Vector3 forward = Flat(player.transform.forward);
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            return KillBossAndCollect(player, "queen", "SeekerQueen", player.transform.position + forward * 20f + right * 12f,
+                QueenModule.SpearPrefab, QueenModule.SpearToken, "Poison Fang", config.DropAmount.Value,
+                new[] { "TrophySeekerQueen", "QueenDrop" }, "queen_drop", cameraFromPlayerSide: true);
+        }
+
+        private static IEnumerator KillFaderAndCollect(Player player, FaderConfig config)
+        {
+            Vector3 forward = Flat(player.transform.forward);
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            return KillBossAndCollect(player, "fader", "Fader", player.transform.position + forward * 22f - right * 12f,
+                FaderModule.StaffPrefab, FaderModule.StaffToken, "Emerald Flame Staff", config.DropAmount.Value,
+                new[] { "TrophyFader", "FaderDrop" }, "fader_drop", cameraFromPlayerSide: true);
         }
 
         private static IEnumerator KillBossAndCollect(Player player, string label, string bossPrefab, Vector3 bossPos,
@@ -781,7 +832,7 @@ namespace BossSpoils.Diagnostics
             }
         }
 
-        private static IEnumerator WeaponShots(Player player, string prefix)
+        private static IEnumerator WeaponShots(Player player, string prefix, bool threeQuarter = false)
         {
             Vector3 forward = Flat(player.transform.forward);
             Vector3 right = Vector3.Cross(Vector3.up, forward);
@@ -799,6 +850,13 @@ namespace BossSpoils.Diagnostics
             FreeCamera(chest + right * 2.4f + Vector3.up * 0.2f, chest);
             yield return new WaitForSeconds(2f);
             yield return Screenshot(prefix + "_held_side");
+
+            if (threeQuarter)
+            {
+                FreeCamera(chest + (forward + right).normalized * 2.4f + Vector3.up * 0.3f, chest);
+                yield return new WaitForSeconds(2f);
+                yield return Screenshot(prefix + "_held_three_quarter");
+            }
 
             // At 1.2 m the player was not in the shot (the game seems to hide the local player when the camera is close); 1.8 m works.
             FreeCamera(grip + (forward + right).normalized * 1.8f + Vector3.up * 0.3f, grip);
@@ -1057,6 +1115,751 @@ namespace BossSpoils.Diagnostics
                 yield return Screenshot("dragon_helmet_closeup");
                 EndFreeCamera();
             }
+        }
+
+        private static IEnumerator CrownChecks(Player player, YagluthConfig config)
+        {
+            Inventory inventory = player.GetInventory();
+            string spiritToken = TokenOf("YagluthDrop");
+            int trophies = inventory.CountItems(TokenOf("TrophyGoblinKing"));
+            int spirits = inventory.CountItems(spiritToken);
+            Check(trophies > 0 && spirits > 0, $"Yagluth's own drops came with the crown: {trophies} trophy, {spirits} Torn Spirit");
+
+            ItemDrop.ItemData crown = inventory.GetAllItems().FirstOrDefault(i => i.m_shared.m_name == YagluthModule.CrownToken);
+            Check(crown != null && crown.m_quality == 1, $"the Crown of Yagluth is in the inventory at quality {(crown != null ? crown.m_quality : 0)}, ready to wear");
+            if (crown == null)
+            {
+                yield break;
+            }
+
+            // Humanoid.EquipItem refuses while an attack is still playing out.
+            float idle = Time.time + 6f;
+            while (Time.time < idle && player.InAttack())
+            {
+                yield return new WaitForSeconds(0.1f);
+            }
+            // The throwaway character is made bald (its hair item is ""), so give it hair to
+            // show that the crown does not hide it.
+            VisEquipment vis = player.GetComponent<VisEquipment>();
+            string hair = ObjectDB.instance.m_items.Select(i => i != null ? i.name : "")
+                .Where(n => n.StartsWith("Hair") && n.Length > 4 && char.IsDigit(n[4]))
+                .OrderBy(n => n == "Hair5" ? 0 : 1).FirstOrDefault();
+            if (hair != null)
+            {
+                // Humanoid.SetupVisEquipment pushes m_hairItem to VisEquipment on every equip change.
+                player.m_hairItem = hair;
+                vis.SetHairItem(hair.GetStableHashCode());
+            }
+
+            player.UnequipAllItems();
+            yield return new WaitForSeconds(0.5f);
+            player.EquipItem(crown, false);
+            yield return new WaitForSeconds(1.5f);
+
+            float armor = player.GetBodyArmor();
+            Check(crown.m_equipped && Mathf.Approximately(armor, config.Armor.Value),
+                $"body armor with only the Crown of Yagluth on is {armor} (expected {config.Armor.Value})");
+
+            bool hairShown = vis.m_hairItemInstance != null && vis.m_hairItemInstance.activeInHierarchy;
+            Check(hair == null || (hairShown && vis.m_helmetHideHair == ItemDrop.ItemData.HelmetHairType.Default) || config.HideHair.Value,
+                $"the crown leaves the hair showing ({hair ?? "no hair item found"}, hide hair {vis.m_helmetHideHair}, hair model {(hairShown ? vis.m_hairItemInstance.name : "none")})");
+
+            GameObject helmet = vis.m_helmetItemInstance;
+            if (ModAssets.Exists("meshes/yagluth/yagluth_crown.vmesh"))
+            {
+                MeshRenderer visual = helmet != null
+                    ? helmet.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(r => r.name == ItemVisuals.VisualName)
+                    : null;
+                bool vanillaHidden = helmet != null && helmet.GetComponentsInChildren<MeshRenderer>(false).All(r => r == visual || !r.enabled);
+                Check(visual != null && visual.enabled && visual.gameObject.activeInHierarchy && vanillaHidden,
+                    $"the worn helmet shows the Crown of Yagluth model on {(helmet != null && helmet.transform.parent != null ? helmet.transform.parent.name : "nothing")}");
+                int lights = helmet != null ? helmet.GetComponentsInChildren<Light>(true).Length : -1;
+                Check(lights == 0, $"the worn crown carries no glow light ({lights} found)");
+            }
+            else
+            {
+                Skip("worn Crown of Yagluth model (meshes/yagluth/yagluth_crown.vmesh is not in Assets yet)");
+            }
+
+            yield return CrownShots(player, vis);
+
+            if (!config.UpgradesEnabled.Value || config.MaxQuality.Value < 2)
+            {
+                Skip("crown upgrade (upgrades are off in config)");
+                yield break;
+            }
+
+            player.GetInventory().AddItem("BlackMetal", config.BlackMetalPerUpgrade.Value, 1, 0, 0L, "", false, true);
+            player.GetInventory().AddItem("YagluthDrop", config.TornSpiritPerUpgrade.Value, 1, 0, 0L, "", false, true);
+            yield return EnsureForgeLevel(player, config.StationLevel.Value + 1, "upgrading the crown to quality 2");
+            yield return UpgradeScreenshot(player, _forge, YagluthModule.CrownPrefab);
+            yield return Craft(player, YagluthModule.CrownPrefab, upgrade: true, _forge, spiritToken, "Torn Spirit");
+
+            ItemDrop.ItemData upgraded = inventory.GetAllItems().FirstOrDefault(i => i.m_shared.m_name == YagluthModule.CrownToken && i.m_quality == 2);
+            if (upgraded != null && !upgraded.m_equipped)
+            {
+                player.EquipItem(upgraded, false);
+            }
+            yield return new WaitForSeconds(1.5f);
+            float upgradedArmor = player.GetBodyArmor();
+            float expected = config.Armor.Value + config.ArmorPerLevel.Value;
+            Check(upgraded != null && upgraded.m_equipped && Mathf.Approximately(upgradedArmor, expected),
+                $"body armor with the Crown of Yagluth q2 on is {upgradedArmor} (expected {expected})");
+        }
+
+        private static IEnumerator CrownShots(Player player, VisEquipment vis)
+        {
+            Vector3 forward = Flat(player.transform.forward);
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            Vector3 chest = player.transform.position + Vector3.up * 1.1f;
+
+            FreeCamera(chest + forward * 2.6f + Vector3.up * 0.3f, chest);
+            yield return new WaitForSeconds(2f);
+            yield return Screenshot("crown_front");
+
+            FreeCamera(chest + (forward + right).normalized * 2.4f + Vector3.up * 0.4f, chest);
+            yield return new WaitForSeconds(2f);
+            yield return Screenshot("crown_three_quarter");
+
+            FreeCamera(chest + right * 2.6f + Vector3.up * 0.3f, chest);
+            yield return new WaitForSeconds(2f);
+            yield return Screenshot("crown_side");
+
+            Transform head = vis.m_helmet;
+            if (head != null)
+            {
+                Vector3 look = head.position + Vector3.up * 0.12f;
+                FreeCamera(look + (forward + right * 0.6f).normalized * 1.1f + Vector3.up * 0.3f, look);
+                yield return new WaitForSeconds(2f);
+                yield return Screenshot("crown_closeup");
+            }
+            EndFreeCamera();
+        }
+
+        /// <summary>
+        /// Opens the station's upgrade tab on the item, the way a player does, and checks the
+        /// item is offered there and not in the craft tab.
+        /// </summary>
+        private static IEnumerator UpgradeScreenshot(Player player, CraftingStation station, string prefab)
+        {
+            InventoryGui gui = InventoryGui.instance;
+            string stationName = station != null ? Utils.GetPrefabName(station.gameObject) : "station";
+            if (station != null)
+            {
+                station.Interact(player, false, false);
+            }
+            yield return new WaitForSeconds(1f);
+            Check(InventoryGui.IsVisible() && player.GetCurrentCraftingStation() == station, $"using the {stationName} opens the crafting menu");
+
+            gui.OnTabCraftPressed();
+            yield return new WaitForSeconds(0.5f);
+            bool inCraftTab = gui.m_availableRecipes.Any(r => r.Recipe != null && r.Recipe.m_item != null && r.Recipe.m_item.name == prefab);
+            Check(!inCraftTab, $"{prefab} is not offered in the {stationName} craft tab (upgrade only)");
+
+            gui.OnTabUpgradePressed();
+            yield return new WaitForSeconds(0.5f);
+            int index = gui.m_availableRecipes.FindIndex(r => r.Recipe != null && r.Recipe.m_item != null && r.Recipe.m_item.name == prefab);
+            Check(index >= 0, $"{prefab} is offered in the {stationName} upgrade tab");
+            if (index >= 0)
+            {
+                gui.SetRecipe(index, true);
+            }
+            yield return new WaitForSeconds(0.8f);
+            yield return Screenshot("upgrade_" + prefab);
+            gui.Hide();
+            yield return new WaitForSeconds(0.5f);
+        }
+
+        private static string TokenOf(string prefab) =>
+            ObjectDB.instance.GetItemPrefab(prefab)?.GetComponent<ItemDrop>()?.m_itemData.m_shared.m_name ?? prefab;
+
+        private static CraftingStation _blackForge;
+
+        private static IEnumerator PoisonFangChecks(Player player, QueenConfig config)
+        {
+            Inventory inventory = player.GetInventory();
+            ItemDrop.ItemData fang = inventory.GetAllItems().FirstOrDefault(i => i.m_shared.m_name == QueenModule.SpearToken);
+            Check(fang != null && fang.m_quality == 1, $"the Poison Fang is in the inventory at quality {(fang != null ? fang.m_quality : 0)}, ready to use");
+            if (fang == null)
+            {
+                yield break;
+            }
+
+            float idle = Time.time + 6f;
+            while (Time.time < idle && player.InAttack())
+            {
+                yield return new WaitForSeconds(0.1f);
+            }
+            player.UnequipAllItems();
+            yield return new WaitForSeconds(0.5f);
+            yield return EquipWeaponAndCheck(player, QueenModule.SpearToken, "Poison Fang", "meshes/queen/poison_fang.vmesh",
+                "the held spear shows the Poison Fang model and not the Carapace Spear");
+
+            HitData.DamageTypes damage = fang.GetDamage();
+            Check(Mathf.Approximately(damage.m_pierce, config.Pierce.Value) && Mathf.Approximately(damage.m_poison, config.Poison.Value),
+                $"the Poison Fang does {damage.m_pierce} pierce and {damage.m_poison} poison (expected {config.Pierce.Value} and {config.Poison.Value})");
+            string tooltip = Localization.instance.Localize(fang.GetTooltip(-1));
+            string[] damageLines = tooltip.Split('\n').Where(l => l.Contains("Pierce") || l.Contains("Poison")).Select(l => System.Text.RegularExpressions.Regex.Replace(l, "<[^>]+>", "").Trim()).ToArray();
+            Log.Info($"[E2E] Poison Fang tooltip damage lines: {string.Join(" / ", damageLines)}");
+            Check(damageLines.Any(l => l.Contains("Pierce") && l.Contains(config.Pierce.Value.ToString("0")))
+                  && damageLines.Any(l => l.Contains("Poison") && l.Contains(config.Poison.Value.ToString("0"))),
+                $"the tooltip shows the damage: {string.Join(" / ", damageLines)}");
+
+            yield return WeaponShots(player, "fang", threeQuarter: true);
+
+            yield return SpearHit(player, config, thrown: false);
+            yield return SpearHit(player, config, thrown: true);
+
+            fang = inventory.GetAllItems().FirstOrDefault(i => i.m_shared.m_name == QueenModule.SpearToken);
+            Check(fang != null, "the thrown Poison Fang was picked up again");
+            if (fang == null)
+            {
+                yield break;
+            }
+
+            if (!config.UpgradesEnabled.Value || config.MaxQuality.Value < 2)
+            {
+                Skip("Poison Fang upgrade (upgrades are off in config)");
+                yield break;
+            }
+
+            inventory.AddItem("Carapace", config.CarapacePerUpgrade.Value, 1, 0, 0L, "", false, true);
+            inventory.AddItem("QueenDrop", config.MajesticCarapacePerUpgrade.Value, 1, 0, 0L, "", false, true);
+            yield return BuildBlackForge(player, config.StationLevel.Value + 1);
+            if (_blackForge == null)
+            {
+                yield break;
+            }
+            yield return UpgradeScreenshot(player, _blackForge, QueenModule.SpearPrefab);
+            yield return Craft(player, QueenModule.SpearPrefab, upgrade: true, _blackForge, TokenOf("QueenDrop"), "Majestic Carapace");
+
+            ItemDrop.ItemData upgraded = inventory.GetAllItems().FirstOrDefault(i => i.m_shared.m_name == QueenModule.SpearToken && i.m_quality == 2);
+            HitData.DamageTypes q2 = upgraded != null ? upgraded.GetDamage() : default;
+            float pierce = config.Pierce.Value + config.PiercePerLevel.Value;
+            float poison = config.Poison.Value + config.PoisonPerLevel.Value;
+            Check(upgraded != null && Mathf.Approximately(q2.m_pierce, pierce) && Mathf.Approximately(q2.m_poison, poison),
+                $"the Poison Fang q2 does {q2.m_pierce} pierce and {q2.m_poison} poison (expected {pierce} and {poison})");
+        }
+
+        /// <summary>
+        /// A stab or a throw of the held Poison Fang at a still boar: checks the hit's pierce and
+        /// poison (the skill roll pinned to 1) and that the boar ends up poisoned. A thrown spear
+        /// falls to the ground and is picked up again.
+        /// </summary>
+        private static IEnumerator SpearHit(Player player, QueenConfig config, bool thrown)
+        {
+            string label = thrown ? "throw" : "stab";
+            float distance = thrown ? 5f : 1.6f;
+            Quaternion facing = player.transform.rotation;
+            Vector3 forward = ClearLine(player, distance + 1.5f, thrown);
+            player.transform.rotation = Quaternion.LookRotation(forward);
+            player.SetLookDir(forward);
+
+            GameObject go = SpawnOnGround("Boar", player.transform.position + forward * distance, Quaternion.LookRotation(-forward));
+            yield return new WaitForSeconds(1f);
+            Character boar = go != null ? go.GetComponent<Character>() : null;
+            if (boar == null)
+            {
+                Check(false, $"a boar spawned for the Poison Fang {label}");
+                yield break;
+            }
+            BaseAI ai = boar.GetComponent<BaseAI>();
+            if (ai != null)
+            {
+                ai.enabled = false;
+            }
+            boar.SetMaxHealth(5000f);
+            boar.SetHealth(5000f);
+            yield return new WaitForSeconds(3f);
+
+            Inventory inventory = player.GetInventory();
+            HitRecorder.Target = boar;
+            HitRecorder.Hit = null;
+            SkillRoll.Pinned = true;
+            bool shotTaken = false;
+            for (int attempt = 1; attempt <= 3 && HitRecorder.Hit == null; attempt++)
+            {
+                // A thrown spear leaves the hand; take it up again before the next try.
+                ItemDrop.ItemData fang = inventory.GetAllItems().FirstOrDefault(i => i.m_shared.m_name == QueenModule.SpearToken);
+                if (fang != null && player.GetRightItem() != fang)
+                {
+                    player.EquipItem(fang, false);
+                }
+                float ready = Time.time + 5f;
+                while (Time.time < ready && ((player.GetRightItem() != null && player.IsEquipActionQueued(player.GetRightItem())) || player.InAttack()))
+                {
+                    yield return new WaitForSeconds(0.1f);
+                }
+
+                Vector3 spot = player.transform.position + forward * distance;
+                spot.y = GroundY(spot);
+                boar.transform.position = spot;
+                if (boar.GetComponent<Rigidbody>() is Rigidbody body)
+                {
+                    body.position = spot;
+                    body.linearVelocity = Vector3.zero;
+                }
+                // The local player's look direction is rebuilt every frame from its yaw and pitch
+                // (Player.SetMouseLook), so aim through those, not SetLookDir.
+                // A throw leaves from Attack.GetProjectileSpawnPoint (1.5 m up, 1 m ahead, 0.2 m right)
+                // along the look direction and falls under the projectile's gravity on the way.
+                Vector3 aim = forward;
+                if (thrown)
+                {
+                    Attack throwAttack = player.GetRightItem()?.m_shared.m_secondaryAttack;
+                    Projectile flight = throwAttack?.m_attackProjectile != null ? throwAttack.m_attackProjectile.GetComponent<Projectile>() : null;
+                    Vector3 right = Vector3.Cross(Vector3.up, forward);
+                    Vector3 from = player.transform.position + Vector3.up * (throwAttack?.m_attackHeight ?? 1.5f)
+                                   + forward * (throwAttack?.m_attackRange ?? 1f) + right * (throwAttack?.m_attackOffset ?? 0f);
+                    Vector3 target = boar.GetCenterPoint();
+                    float speed = Mathf.Max(1f, throwAttack?.m_projectileVel ?? 20f);
+                    float time = Vector3.Distance(Flat(from), Flat(target)) / speed;
+                    float drop = 0.5f * (flight != null ? flight.m_gravity : 5f) * time * time;
+                    aim = (target + Vector3.up * drop - from).normalized;
+                }
+                player.m_lookYaw = Quaternion.LookRotation(Flat(aim));
+                player.m_lookPitch = -Mathf.Asin(Mathf.Clamp(aim.y, -1f, 1f)) * Mathf.Rad2Deg;
+                player.SetLookDir(aim);
+                yield return new WaitForSeconds(0.3f);
+
+                var before = new HashSet<ItemDrop>(Object.FindObjectsByType<ItemDrop>(FindObjectsSortMode.None));
+                bool started = player.StartAttack(boar, thrown);
+                if (thrown && started)
+                {
+                    yield return CheckThrownVisual(attempt == 1);
+                }
+                float until = Time.time + 3f;
+                while (Time.time < until && HitRecorder.Hit == null)
+                {
+                    yield return new WaitForSeconds(0.1f);
+                }
+                Log.Info($"[E2E] Poison Fang {label} {attempt}: started={started}, boar {Vector3.Distance(player.transform.position, boar.transform.position):0.00} m away, hit recorded={HitRecorder.Hit != null}");
+
+                if (thrown && started)
+                {
+                    // The projectile drops the spear where it lands.
+                    yield return new WaitForSeconds(2f);
+                    ItemDrop landed = null;
+                    float search = Time.time + 6f;
+                    while (landed == null && Time.time < search)
+                    {
+                        landed = Object.FindObjectsByType<ItemDrop>(FindObjectsSortMode.None)
+                            .FirstOrDefault(d => d != null && !before.Contains(d) && Utils.GetPrefabName(d.gameObject) == QueenModule.SpearPrefab);
+                        if (landed == null)
+                        {
+                            yield return new WaitForSeconds(0.5f);
+                        }
+                    }
+                    if (landed != null)
+                    {
+                        Log.Info($"[E2E] the thrown Poison Fang landed {Vector3.Distance(Flat(landed.transform.position), Flat(boar.transform.position)):0.0} m from the boar ({Vector3.Distance(Flat(landed.transform.position), Flat(player.transform.position)):0.0} m from the player)");
+                        if (!shotTaken)
+                        {
+                            Vector3 at = landed.transform.position;
+                            FreeCamera(ClearViewOf(at, -forward, 2.2f, 1.2f), at);
+                            yield return new WaitForSeconds(1.5f);
+                            yield return Screenshot("fang_thrown_landed");
+                            EndFreeCamera();
+                            shotTaken = true;
+                        }
+                        player.Pickup(landed.gameObject, false, false);
+                        yield return new WaitForSeconds(0.5f);
+                    }
+                    else
+                    {
+                        Log.Warning("[E2E] the thrown Poison Fang was not found on the ground");
+                    }
+                }
+            }
+            SkillRoll.Pinned = false;
+            HitData hit = HitRecorder.Hit;
+            HitRecorder.Target = null;
+            yield return new WaitForSeconds(1f);
+            bool poisoned = boar.GetSEMan().HaveStatusEffect(SEMan.s_statusEffectPoison);
+
+            ItemDrop.ItemData held = inventory.GetAllItems().FirstOrDefault(i => i.m_shared.m_name == QueenModule.SpearToken);
+            float multiplier = thrown && held != null && held.m_shared.m_secondaryAttack != null ? held.m_shared.m_secondaryAttack.m_damageMultiplier : 1f;
+            float pierce = hit != null ? hit.m_damage.m_pierce : 0f;
+            float poison = hit != null ? hit.m_damage.m_poison : 0f;
+            float expectedPierce = config.Pierce.Value * multiplier;
+            float expectedPoison = config.Poison.Value * multiplier;
+            Check(hit != null && Mathf.Abs(pierce - expectedPierce) < expectedPierce * 0.01f + 0.01f && Mathf.Abs(poison - expectedPoison) < expectedPoison * 0.01f + 0.01f,
+                $"a Poison Fang {label} hits the boar for {pierce:0.#} pierce and {poison:0.#} poison (expected {expectedPierce:0.#} and {expectedPoison:0.#})");
+            Check(poisoned, $"the Poison Fang {label} leaves the boar poisoned");
+
+            ZNetScene.instance.Destroy(boar.gameObject);
+            yield return new WaitForSeconds(0.5f);
+            player.transform.rotation = facing;
+            player.m_lookYaw = facing;
+            player.m_lookPitch = 0f;
+            player.SetLookDir(facing * Vector3.forward);
+        }
+
+        /// <summary>Checks the spear in flight shows the Poison Fang model, and photographs it once.</summary>
+        private static IEnumerator CheckThrownVisual(bool check)
+        {
+            // The spear leaves the hand part way through the throw animation.
+            Projectile flying = null;
+            float until = Time.time + 2f;
+            while (flying == null && Time.time < until)
+            {
+                yield return null;
+                flying = Object.FindObjectsByType<Projectile>(FindObjectsSortMode.None)
+                    .FirstOrDefault(p => p.name.StartsWith("projectile_") && (p.name.Contains("poisonfang") || p.name.Contains("wolffang")));
+            }
+            if (!check)
+            {
+                yield break;
+            }
+            string name = flying != null ? Utils.GetPrefabName(flying.gameObject) : "none";
+            if (flying != null)
+            {
+                Log.Info($"[E2E] spear found in flight at {flying.transform.position}, renderers: {string.Join(", ", flying.GetComponentsInChildren<Renderer>(true).Select(r => $"{r.name} active={r.gameObject.activeInHierarchy} enabled={r.enabled}"))}");
+            }
+            bool ours = flying != null && flying.GetComponentsInChildren<MeshRenderer>(false).Any(r => r.name == ItemVisuals.VisualName && r.enabled)
+                        && flying.GetComponentsInChildren<MeshRenderer>(false).All(r => r.name == ItemVisuals.VisualName);
+            if (ModAssets.Exists("meshes/queen/poison_fang.vmesh"))
+            {
+                Check(ours, $"the thrown spear in flight ({name}) shows the Poison Fang model");
+            }
+            else
+            {
+                Skip("thrown Poison Fang model (meshes/queen/poison_fang.vmesh is not in Assets yet)");
+            }
+            if (flying != null)
+            {
+                Transform t = flying.transform;
+                Vector3 side = Vector3.Cross(Vector3.up, Flat(t.forward));
+                // A still shot of the spear in the air: pause the game for a moment.
+                Time.timeScale = 0f;
+                FreeCamera(t.position + side * 1.6f + Vector3.up * 0.3f - Flat(t.forward) * 0.6f, t.position - Flat(t.forward) * 0.8f);
+                yield return new WaitForSecondsRealtime(0.6f);
+                MeshRenderer shown = flying != null ? flying.GetComponentsInChildren<MeshRenderer>(false).FirstOrDefault(r => r.name == ItemVisuals.VisualName) : null;
+                Camera camera = Camera.main;
+                bool drawn = shown != null && camera != null && (camera.cullingMask & (1 << shown.gameObject.layer)) != 0;
+                Log.Info($"[E2E] spear in flight: projectile alive {flying != null}, active {(flying != null && flying.gameObject.activeInHierarchy)}, at {(flying != null ? flying.transform.position.ToString() : "-")}, layer {(shown != null ? LayerMask.LayerToName(shown.gameObject.layer) : "none")}, drawn by the camera {drawn}, visible {shown?.isVisible}");
+                if (check && ModAssets.Exists("meshes/queen/poison_fang.vmesh"))
+                {
+                    Check(drawn, "the thrown spear's model is on a layer the camera draws");
+                }
+                yield return Screenshot("fang_thrown_in_flight");
+                EndFreeCamera();
+                Time.timeScale = 1f;
+            }
+        }
+
+        /// <summary>
+        /// A direction with flat ground and nothing in a narrow cone for distance metres. A stab that
+        /// also touches a rock or another creature splits its damage (Attack.m_lowerDamagePerHit),
+        /// and a throw must not clip a bump on the way.
+        /// </summary>
+        private static Vector3 ClearLine(Player player, float distance, bool terrainBlocks)
+        {
+            Vector3 start = Flat(player.transform.forward);
+            Vector3 origin = player.transform.position;
+            float ground = GroundY(origin);
+            for (int i = 0; i < 16; i++)
+            {
+                Vector3 dir = Quaternion.Euler(0f, i * 22.5f, 0f) * start;
+                bool uneven = Enumerable.Range(1, Mathf.CeilToInt(distance))
+                    .Any(k => Mathf.Abs(GroundY(origin + dir * k) - ground) > 0.4f);
+                bool blocked = uneven || new[] { -25f, -12f, 0f, 12f, 25f }.Any(arc => new[] { 0.3f, 0.6f, 1.2f, 1.6f }.Any(h =>
+                    Physics.RaycastAll(origin + Vector3.up * h, Quaternion.Euler(0f, arc, 0f) * dir, distance)
+                    .Any(hit => hit.collider.GetComponentInParent<Player>() == null
+                                && hit.collider.GetComponentInParent<ItemDrop>() == null
+                                && (terrainBlocks || hit.collider.GetComponentInParent<Heightmap>() == null))));
+                if (!blocked)
+                {
+                    Log.Info($"[E2E] spear test faces {i * 22.5f} degrees from the player's facing");
+                    return dir;
+                }
+            }
+            Log.Warning("[E2E] no direction is clear for the spear test; facing forward");
+            return start;
+        }
+
+        // ------------------------------------------------------------------ Fader
+
+        private static CraftingStation _galdrTable;
+
+        private static IEnumerator EmeraldStaffChecks(Player player, FaderConfig config)
+        {
+            Inventory inventory = player.GetInventory();
+            ItemDrop.ItemData staff = inventory.GetAllItems().FirstOrDefault(i => i.m_shared.m_name == FaderModule.StaffToken);
+            Check(staff != null && staff.m_quality == 1, $"the Emerald Flame Staff is in the inventory at quality {(staff != null ? staff.m_quality : 0)}, ready to use");
+            if (staff == null)
+            {
+                yield break;
+            }
+
+            float idle = Time.time + 6f;
+            while (Time.time < idle && player.InAttack())
+            {
+                yield return new WaitForSeconds(0.1f);
+            }
+            player.UnequipAllItems();
+            yield return new WaitForSeconds(0.5f);
+            yield return EquipWeaponAndCheck(player, FaderModule.StaffToken, "Emerald Flame Staff", "meshes/fader/emerald_flame_staff.vmesh",
+                "the held staff shows the Dragon's Talon model and not the Staff of Embers");
+
+            HitData.DamageTypes damage = staff.GetDamage();
+            Check(Mathf.Approximately(damage.m_fire, config.Fire.Value) && Mathf.Approximately(damage.m_poison, config.Poison.Value) && damage.m_blunt == 0f,
+                $"the Emerald Flame Staff does {damage.m_fire} fire, {damage.m_poison} poison and {damage.m_blunt} blunt (expected {config.Fire.Value}, {config.Poison.Value} and 0)");
+            string tooltip = Localization.instance.Localize(staff.GetTooltip(-1));
+            string[] lines = tooltip.Split('\n').Select(l => System.Text.RegularExpressions.Regex.Replace(l, "<[^>]+>", "").Trim())
+                .Where(l => l.Contains("Fire") || l.Contains("Poison") || l.IndexOf("eitr", System.StringComparison.OrdinalIgnoreCase) >= 0 || l.Contains("Blunt")).ToArray();
+            Log.Info($"[E2E] Emerald Flame Staff tooltip lines: {string.Join(" / ", lines)}");
+            Check(lines.Any(l => l.Contains("Fire") && l.Contains(config.Fire.Value.ToString("0")))
+                  && lines.Any(l => l.Contains("Poison") && l.Contains(config.Poison.Value.ToString("0")))
+                  && lines.Any(l => l.IndexOf("eitr", System.StringComparison.OrdinalIgnoreCase) >= 0 && l.Contains(config.Eitr.Value.ToString("0"))),
+                $"the tooltip shows the damage and eitr cost: {string.Join(" / ", lines)}");
+
+            yield return WeaponShots(player, "staff", threeQuarter: true);
+            yield return StaffCast(player, config);
+
+            if (!config.UpgradesEnabled.Value || config.MaxQuality.Value < 2)
+            {
+                Skip("Emerald Flame Staff upgrade (upgrades are off in config)");
+                yield break;
+            }
+            inventory.AddItem("FlametalNew", config.FlametalPerUpgrade.Value, 1, 0, 0L, "", false, true);
+            inventory.AddItem("FaderDrop", config.FaderDropPerUpgrade.Value, 1, 0, 0L, "", false, true);
+            yield return BuildGaldrTable(player, config.StationLevel.Value + 1);
+            if (_galdrTable == null)
+            {
+                yield break;
+            }
+            yield return UpgradeScreenshot(player, _galdrTable, FaderModule.StaffPrefab);
+            yield return Craft(player, FaderModule.StaffPrefab, upgrade: true, _galdrTable, TokenOf("FaderDrop"), "Bell Fragment");
+
+            ItemDrop.ItemData upgraded = inventory.GetAllItems().FirstOrDefault(i => i.m_shared.m_name == FaderModule.StaffToken && i.m_quality == 2);
+            HitData.DamageTypes q2 = upgraded != null ? upgraded.GetDamage() : default;
+            float fire = config.Fire.Value + config.FirePerLevel.Value;
+            float poison = config.Poison.Value + config.PoisonPerLevel.Value;
+            Check(upgraded != null && Mathf.Approximately(q2.m_fire, fire) && Mathf.Approximately(q2.m_poison, poison),
+                $"the Emerald Flame Staff q2 does {q2.m_fire} fire and {q2.m_poison} poison (expected {fire} and {poison})");
+        }
+
+        /// <summary>
+        /// One cast of the held staff at a still boar 8 m away: checks the eitr spent, that the
+        /// fireball is the green clone, the hit's fire and poison, and photographs the fireball in
+        /// flight and the explosion.
+        /// </summary>
+        private static IEnumerator StaffCast(Player player, FaderConfig config)
+        {
+            const float distance = 8f;
+            Quaternion facing = player.transform.rotation;
+            Vector3 forward = ClearLine(player, distance + 1.5f, true);
+            player.transform.rotation = Quaternion.LookRotation(forward);
+
+            // Eitr comes from food: eat the strongest eitr foods, then fill the pool.
+            var foods = ObjectDB.instance.m_items.Select(p => p.GetComponent<ItemDrop>())
+                .Where(d => d != null && d.m_itemData.m_shared.m_foodEitr > 0f)
+                .OrderByDescending(d => d.m_itemData.m_shared.m_foodEitr).Take(3).ToList();
+            foreach (ItemDrop food in foods)
+            {
+                ItemDrop.ItemData meal = food.m_itemData.Clone();
+                meal.m_dropPrefab = food.gameObject;
+                player.EatFood(meal);
+            }
+            yield return new WaitForSeconds(0.5f);
+            player.m_eitr = player.GetMaxEitr();
+            Log.Info($"[E2E] ate {string.Join(", ", foods.Select(f => f.name))}; eitr {player.GetEitr():0.#}/{player.GetMaxEitr():0.#}");
+
+            GameObject go = SpawnOnGround("Boar", player.transform.position + forward * distance, Quaternion.LookRotation(-forward));
+            yield return new WaitForSeconds(1f);
+            Character boar = go != null ? go.GetComponent<Character>() : null;
+            if (boar == null)
+            {
+                Check(false, "a boar spawned for the Emerald Flame Staff");
+                yield break;
+            }
+            if (boar.GetComponent<BaseAI>() is BaseAI ai)
+            {
+                ai.enabled = false;
+            }
+            boar.SetMaxHealth(5000f);
+            boar.SetHealth(5000f);
+            yield return new WaitForSeconds(2f);
+
+            ItemDrop.ItemData staff = player.GetInventory().GetAllItems().FirstOrDefault(i => i.m_shared.m_name == FaderModule.StaffToken);
+            if (staff != null && player.GetRightItem() != staff)
+            {
+                player.EquipItem(staff, false);
+                yield return new WaitForSeconds(1f);
+            }
+
+            HitRecorder.Target = boar;
+            HitRecorder.Hit = null;
+            SkillRoll.Pinned = true;
+            bool pictured = false;
+            float eitrBefore = 0f, eitrAfter = 0f;
+            for (int attempt = 1; attempt <= 2 && HitRecorder.Hit == null; attempt++)
+            {
+                Vector3 spot = player.transform.position + forward * distance;
+                spot.y = GroundY(spot);
+                boar.transform.position = spot;
+                if (boar.GetComponent<Rigidbody>() is Rigidbody body)
+                {
+                    body.position = spot;
+                    body.linearVelocity = Vector3.zero;
+                }
+                Attack cast = player.GetRightItem()?.m_shared.m_attack;
+                Vector3 right = Vector3.Cross(Vector3.up, forward);
+                Vector3 from = player.transform.position + Vector3.up * (cast?.m_attackHeight ?? 1.2f)
+                               + forward * (cast?.m_attackRange ?? 2f) + right * (cast?.m_attackOffset ?? 0.2f);
+                Vector3 aim = (boar.GetCenterPoint() - from).normalized;
+                player.m_lookYaw = Quaternion.LookRotation(Flat(aim));
+                player.m_lookPitch = -Mathf.Asin(Mathf.Clamp(aim.y, -1f, 1f)) * Mathf.Rad2Deg;
+                player.SetLookDir(aim);
+                player.m_eitr = player.GetMaxEitr();
+                yield return new WaitForSeconds(0.3f);
+
+                eitrBefore = player.GetEitr();
+                bool started = player.StartAttack(boar, false);
+                Projectile flying = null;
+                float until = Time.time + 3f;
+                while (flying == null && Time.time < until)
+                {
+                    yield return null;
+                    flying = Object.FindObjectsByType<Projectile>(FindObjectsSortMode.None)
+                        .FirstOrDefault(p => p != null && p.name.StartsWith(FaderModule.ProjectilePrefab));
+                }
+                eitrAfter = player.GetEitr();
+                Log.Info($"[E2E] staff cast {attempt}: started={started}, fireball {(flying != null ? flying.name : "none")}, eitr {eitrBefore:0.#} -> {eitrAfter:0.#}");
+                if (attempt == 1)
+                {
+                    Check(flying != null, $"the staff fires the green fireball ({(flying != null ? flying.name : "none")})");
+                    bool green = flying != null && flying.GetComponentsInChildren<Light>(true).All(l => l.color.g > l.color.r);
+                    Check(green, "the fireball's light is green");
+                }
+                if (flying != null && !pictured)
+                {
+                    Transform t = flying.transform;
+                    Vector3 side = Vector3.Cross(Vector3.up, Flat(t.forward));
+                    Time.timeScale = 0f;
+                    FreeCamera(t.position + side * 2.2f + Vector3.up * 0.5f - Flat(t.forward) * 0.8f, t.position);
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    yield return Screenshot("staff_fireball_in_flight");
+                    // The explosion, seen from the same side.
+                    Vector3 at = boar.GetCenterPoint();
+                    FreeCamera(at + side * 4f + Vector3.up * 1.5f - forward * 2f, at);
+                    Time.timeScale = 1f;
+                    float hitBy = Time.time + 3f;
+                    while (HitRecorder.Hit == null && Time.time < hitBy)
+                    {
+                        yield return null;
+                    }
+                    yield return new WaitForSeconds(0.12f);
+                    yield return Screenshot("staff_explosion");
+                    EndFreeCamera();
+                    pictured = true;
+                }
+                float wait = Time.time + 3f;
+                while (Time.time < wait && HitRecorder.Hit == null)
+                {
+                    yield return new WaitForSeconds(0.1f);
+                }
+            }
+            Time.timeScale = 1f;
+            SkillRoll.Pinned = false;
+            HitData hit = HitRecorder.Hit;
+            HitRecorder.Target = null;
+            yield return new WaitForSeconds(1f);
+
+            float spent = eitrBefore - eitrAfter;
+            Check(Mathf.Abs(spent - config.Eitr.Value) < 1.5f, $"one cast spends {spent:0.#} eitr (expected {config.Eitr.Value})");
+            float fire = hit != null ? hit.m_damage.m_fire : 0f;
+            float poison = hit != null ? hit.m_damage.m_poison : 0f;
+            float blunt = hit != null ? hit.m_damage.m_blunt : 0f;
+            Check(hit != null && Mathf.Abs(fire - config.Fire.Value) < config.Fire.Value * 0.01f + 0.01f
+                  && Mathf.Abs(poison - config.Poison.Value) < config.Poison.Value * 0.01f + 0.01f && blunt == 0f,
+                $"the fireball hits the boar for {fire:0.#} fire, {poison:0.#} poison and {blunt:0.#} blunt (expected {config.Fire.Value}, {config.Poison.Value} and 0)");
+            SEMan se = boar.GetSEMan();
+            Check(se.HaveStatusEffect(SEMan.s_statusEffectPoison), "the fireball leaves the boar poisoned");
+            Check(se.HaveStatusEffect(SEMan.s_statusEffectBurning), "the fireball sets the boar burning");
+
+            ZNetScene.instance.Destroy(boar.gameObject);
+            yield return new WaitForSeconds(0.5f);
+            player.transform.rotation = facing;
+            player.m_lookYaw = facing;
+            player.m_lookPitch = 0f;
+            player.SetLookDir(facing * Vector3.forward);
+        }
+
+        /// <summary>A galdr table on the ground with as many extensions as the level needs.</summary>
+        private static IEnumerator BuildGaldrTable(Player player, int needed)
+        {
+            Vector3 forward = Flat(player.transform.forward);
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            Vector3 pos = player.transform.position - forward * 4f + right * 6f;
+            GameObject table = Spawn("piece_magetable", At(pos, GroundY(pos)), Quaternion.LookRotation(forward));
+            yield return new WaitForSeconds(1f);
+            _galdrTable = table != null ? table.GetComponent<CraftingStation>() : null;
+            if (_galdrTable == null)
+            {
+                Check(false, "a galdr table was built");
+                yield break;
+            }
+            _galdrTable.m_craftRequireRoof = false;
+            _galdrTable.m_useDistance = 10f;
+            List<GameObject> extensions = ZNetScene.instance.m_prefabs
+                .Where(p => p != null && p.GetComponent<StationExtension>() is StationExtension e
+                            && e.m_craftingStation != null && e.m_craftingStation.name == "piece_magetable")
+                .ToList();
+            Log.Info($"[E2E] galdr table extensions: {string.Join(", ", extensions.Select(e => e.name))}");
+            float[] sides = { 1.8f, -1.8f, 3f, -3f };
+            for (int i = 0; i < extensions.Count && i < sides.Length && _galdrTable.GetLevel(true) < needed; i++)
+            {
+                Vector3 extPos = pos + right * sides[i];
+                Spawn(extensions[i].name, At(extPos, GroundY(extPos)), Quaternion.LookRotation(forward));
+                yield return new WaitForSeconds(3f);
+                _galdrTable.m_updateExtensionTimer = 2f;
+            }
+            yield return new WaitForSeconds(1f);
+            _galdrTable.m_updateExtensionTimer = 2f;
+            int level = _galdrTable.GetLevel(true);
+            player.SetCraftingStation(_galdrTable);
+            Log.Info($"[E2E] galdr table max level from its extensions: {1 + extensions.Count}");
+            Check(_galdrTable.m_name == "$piece_magetable" && level >= needed, $"galdr table built at level {level} (need {needed})");
+        }
+
+        /// <summary>A black forge on the ground with as many extensions as the level needs.</summary>
+        private static IEnumerator BuildBlackForge(Player player, int needed)
+        {
+            Vector3 forward = Flat(player.transform.forward);
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            Vector3 pos = player.transform.position - forward * 4f;
+            GameObject forge = Spawn("blackforge", At(pos, GroundY(pos)), Quaternion.LookRotation(forward));
+            yield return new WaitForSeconds(1f);
+            _blackForge = forge != null ? forge.GetComponent<CraftingStation>() : null;
+            if (_blackForge == null)
+            {
+                Check(false, "a black forge was built");
+                yield break;
+            }
+            _blackForge.m_craftRequireRoof = false;
+            _blackForge.m_useDistance = 10f;
+
+            // Its extensions, found by what they connect to.
+            List<GameObject> extensions = ZNetScene.instance.m_prefabs
+                .Where(p => p != null && p.GetComponent<StationExtension>() is StationExtension e
+                            && e.m_craftingStation != null && e.m_craftingStation.name == "blackforge")
+                .ToList();
+            Log.Info($"[E2E] black forge extensions: {string.Join(", ", extensions.Select(e => e.name))}");
+            float[] sides = { 1.8f, -1.8f, 3f, -3f };
+            for (int i = 0; i < extensions.Count && i < sides.Length && _blackForge.GetLevel(true) < needed; i++)
+            {
+                Vector3 extPos = pos + right * sides[i];
+                Spawn(extensions[i].name, At(extPos, GroundY(extPos)), Quaternion.LookRotation(forward));
+                yield return new WaitForSeconds(3f);
+                _blackForge.m_updateExtensionTimer = 2f;
+            }
+            yield return new WaitForSeconds(1f);
+            _blackForge.m_updateExtensionTimer = 2f;
+            int level = _blackForge.GetLevel(true);
+            player.SetCraftingStation(_blackForge);
+            Check(_blackForge.m_name == "$piece_blackforge" && level >= needed, $"black forge built at level {level} (need {needed})");
         }
 
         private static float _swingSlash;
