@@ -37,7 +37,7 @@ namespace BossSpoils.Bosses.Eikthyr
                     true, null, new AcceptableValueRange<int>(1, 5)),
                 MaxQuality = file.BindConfig(section, "Max quality", 4,
                     "Highest upgrade level.", true, null, new AcceptableValueRange<int>(1, 4)),
-                Armor = file.BindConfig(section, "Armor", 4f,
+                Armor = file.BindConfig(section, "Armor", 6f,
                     "Armor at quality 1. Leather gives 2, troll leather 6.", true, null, new AcceptableValueRange<float>(0f, 100f)),
                 ArmorPerLevel = file.BindConfig(section, "Armor per level", 2f,
                     "Armor added per upgrade.", true, null, new AcceptableValueRange<float>(0f, 20f)),
@@ -69,6 +69,7 @@ namespace BossSpoils.Bosses.Eikthyr
         public ConfigEntry<bool> SetBonusEnabled;
         public ConfigEntry<float> SetRunStaminaReduction;
         public ConfigEntry<float> SetJumpStaminaReduction;
+        public ConfigEntry<float> SetSpeedBonus;
 
         public ConfigEntry<bool> GlowLight;
 
@@ -105,6 +106,8 @@ namespace BossSpoils.Bosses.Eikthyr
                     "Thunderstag's Stride: share of run stamina saved, 0.15 is 15% less.", true, null, new AcceptableValueRange<float>(0f, 0.9f)),
                 SetJumpStaminaReduction = file.BindConfig(set, "Jump stamina reduction", 0.2f,
                     "Thunderstag's Stride: share of jump stamina saved, 0.2 is 20% less.", true, null, new AcceptableValueRange<float>(0f, 0.9f)),
+                SetSpeedBonus = file.BindConfig(set, "Movement speed bonus", 0.1f,
+                    "Thunderstag's Stride: extra movement speed, 0.1 is 10% faster.", true, null, new AcceptableValueRange<float>(0f, 0.5f)),
 
                 GlowLight = file.BindConfig(visuals, "Glow on the ground", true,
                     "Dropped Mystical items give off a faint blue light. Takes effect after a restart.", false),

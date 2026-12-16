@@ -1,7 +1,7 @@
 # Boss Spoils
 
 Every Valheim boss drops something extra, and that something becomes gear. The mod
-is built one boss at a time; Eikthyr is first.
+is built one boss at a time: Eikthyr, The Elder, Bonemass and Moder so far.
 
 ## Eikthyr: Mystical Leather
 
@@ -15,13 +15,13 @@ piece: kill him twice for the set.
 | Crafted at | Workbench level 2 | Workbench level 2 |
 | Upgrade (per level) | 4 Deer Hide, 1 Hard Antler | 4 Deer Hide, 1 Hard Antler |
 | Max quality | 4 (needs workbench level 5) | 4 (needs workbench level 5) |
-| Armor | 4, +2 per level | 4, +2 per level |
+| Armor | 6, +2 per level | 6, +2 per level |
 | Durability | 800, +200 per level | 800, +200 per level |
 | Weight | 4 | 4 |
 | Special | Resistant to lightning | +5% movement speed, 10% less run stamina |
 
-**Set bonus, Thunderstag's Stride** (both pieces worn): running costs 15% less
-stamina and jumping 20% less.
+**Set bonus, Thunderstag's Stride** (both pieces worn): you move 10% faster,
+running costs 15% less stamina and jumping 20% less.
 
 Both pieces, and the leather itself, have their own models when they lie on the
 ground, glow faintly blue so you can find them at night, and have their own
@@ -30,10 +30,114 @@ storm-blue trim, the Thunderstag rune on the chest and lightning wraps on the sh
 
 ### Balance notes
 
-These numbers are first guesses, chosen to sit between vanilla Leather (armor 2) and
-Troll Leather (armor 6) since the gear arrives right after the first boss. Every
-one of them can be changed in the config file, and in multiplayer the server's
+Michael set the armor (6, +2 per level) and the set bonus's 10% speed. The other
+numbers are first guesses. Every one of them can be changed in the config file, and in multiplayer the server's
 values are used.
+
+## The Elder: Roots
+
+The Elder now also drops **5 Roots**, still twisting and glowing faintly green. At a
+forge, the Roots, bronze and fine wood make the **Rootbound Mace**, a burl of the
+Elder's roots with metal spikes driven through it. One kill gives enough Roots for one mace.
+
+| | Rootbound Mace | Iron Mace (vanilla) |
+|---|---|---|
+| Recipe | 5 Roots, 10 Bronze, 10 Fine Wood | |
+| Crafted at | Forge level 2 | |
+| Upgrade (per level) | 5 Bronze, 4 Fine Wood, 1 Roots | |
+| Max quality | 4 (needs forge level 5) | 4 |
+| Blunt damage | 75, +6 per level | 55, +6 per level |
+| Poison damage | 18, +4 per level | none |
+| Durability | 200, +50 per level | 200, +50 per level |
+| Weight | 2 | 2 |
+| Attacks | same as the Iron Mace | |
+| Special | 25% chance per hit to root the enemy | |
+
+**Rooted**: the struck creature moves 40% slower for 4 seconds. It works on every
+creature (it uses the same speed modifier as vanilla slowing effects) and on players
+in PvP.
+
+Roots and the mace have their own models, icons and a faint green glow on the
+ground. The mace's model is made around the iron mace's grip, so it sits in the hand
+and swings exactly like the vanilla one.
+
+### Balance notes
+
+Michael set the recipe (Roots, 10 Bronze, Fine Wood) and the damage (75 blunt, 18
+poison). The rest are guesses: the upgrade costs, per-level gains, forge level and
+the Rooted chance, slow and duration. The mace is a step up from the Iron Mace for the
+cost of a boss kill, and the root slow helps against fast enemies in the Black Forest
+and Swamp. Each value,
+including the Rooted chance, slow and duration, is in the config file and synced
+from the server.
+
+## Bonemass: Legendary Bone Fragments
+
+Bonemass now also drops **5 Legendary Bone Fragments**, ancient bones from his ooze
+that still hum. At a forge they are bound to iron with ordinary bone fragments into
+the **Bone Sword**, a blade that carries spirit damage, which hurts the undead
+(skeletons, draugr, ghosts). One kill gives enough fragments for one sword.
+
+| | Bone Sword | Iron Sword (vanilla) |
+|---|---|---|
+| Recipe | 5 Legendary Bone Fragments, 15 Iron, 10 Bone Fragments | |
+| Crafted at | Forge level 3 | |
+| Upgrade (per level) | 1 Legendary Bone Fragments, 5 Iron, 5 Bone Fragments | |
+| Max quality | 4 (needs forge level 6) | 4 |
+| Slash damage | 70, +6 per level | 55, +6 per level |
+| Spirit damage | 20, +5 per level | none |
+| Durability | 200, +50 per level | 200, +50 per level |
+| Weight | 0.8 | 0.8 |
+| Attacks | same as the Iron Sword | |
+
+The fragments and the sword have their own models and icons, and the fragments
+glow a faint, sickly green on the ground. The sword's model is made around the iron
+sword's grip and blade, so it sits in the hand and swings like the vanilla one.
+
+### Balance notes
+
+All of these numbers are guesses. The sword is a step up from the Iron Sword for the
+cost of a boss kill: a little more slash, plus spirit damage that pays off against
+the Swamp's draugr and the skeletons in crypts. It has no on-hit effect yet. Every
+value is in the config file and synced from the server.
+
+## Moder: Dragon Leather
+
+Moder now also drops **15 Dragon Leather**, frost-cold scaled hide. At a forge it is
+laced with silver and wolf fur into three pieces of Dragon armor. One kill gives
+enough leather for the whole set.
+
+| | Dragon Tunic | Dragon Trousers | Dragon Helmet |
+|---|---|---|---|
+| Recipe | 5 Dragon Leather, 10 Silver, 2 Wolf Pelt | same | same |
+| Crafted at | Forge level 3 | Forge level 3 | Forge level 3 |
+| Upgrade (per level) | 1 Dragon Leather, 5 Silver | same | same |
+| Max quality | 4 (needs forge level 6) | 4 | 4 |
+| Armor | **30**, +2 per level | **30**, +2 per level | **30**, +2 per level |
+| Durability | 1000, +200 per level | 1000, +200 per level | 1000, +200 per level |
+| Weight | 15 | 15 | 3 |
+| Movement speed | no penalty | no penalty | no penalty |
+
+Wolf armor, for comparison, gives 20 armor per piece and slows you by 5% on the chest
+and legs.
+
+**Set bonus, Dragon's Tide** (all three pieces worn): you move **15% faster**, your
+attacks deal **15% more slash and pierce damage**, and attacking costs **10% less
+stamina**. The pieces have no other effects of their own.
+
+The leather and each piece have their own models and icons when they lie on the
+ground, and the leather glows a faint icy blue. Worn, the tunic and trousers are
+painted onto the body like other leather armor, and the helmet sits on the head
+like the vanilla Drake Helmet (it hides the hair but not the beard).
+
+### Balance notes
+
+Michael set the drop (dragon leather), the 30 armor per piece and Dragon's Tide: +15%
+movement speed, +15% slash and pierce damage and 10% less attack stamina. The rest are
+guesses: the 15 leather per kill, the recipe (5 Dragon Leather, 10 Silver, 2 Wolf Pelt),
+the upgrade cost (1 Dragon Leather, 5 Silver), forge level 3 and +2 armor per level.
+Weight and durability are copied from Wolf armor. Every value is in the config file
+and synced from the server.
 
 ## Install
 
@@ -54,21 +158,50 @@ Every player and the server need the mod.
   tunic's lightning resistance and the pants' run stamina change.
 - **Eikthyr - Set bonus**: on/off and the two stamina reductions.
 - **Eikthyr - Visuals**: the ground glow (client side).
+- **The Elder - Drop**: on/off, amount (5), chance (1.0), one stack per nearby player.
+- **The Elder - Rootbound Mace**: Roots, Bronze and Fine Wood cost and per-upgrade
+  amounts, forge level, max quality, blunt and poison damage, durability, weight.
+- **The Elder - Rooted**: on/off, chance per hit (0.25), slow (0.4) and duration (4 s).
+- **The Elder - Visuals**: the ground glow (client side).
+- **Bonemass - Drop**: on/off, amount (5), chance (1.0), one stack per nearby player.
+- **Bonemass - Bone Sword**: Legendary Bone Fragments, Iron and Bone Fragments cost and
+  per-upgrade amounts, forge level, max quality, slash and spirit damage,
+  durability, weight.
+- **Bonemass - Visuals**: the ground glow (client side).
+- **Moder - Drop**: on/off, amount (15), chance (1.0), one stack per nearby player.
+- **Moder - Dragon Tunic / Trousers / Helmet**: Dragon Leather, Silver and Wolf Pelt
+  cost, per-upgrade amounts, forge level, max quality, armor, durability, weight,
+  movement speed.
+- **Moder - Set bonus**: on/off, movement speed (0.15), slash and pierce damage
+  (0.15 each) and attack stamina reduction (0.1).
+- **Moder - Visuals**: the ground glow (client side).
 - **Developer**: test and dump switches, all off by default. Leave them off.
 
 Changes made in game with a config manager apply immediately.
 
 ## For developers
 
-- `bossspoils_selftest` (console): checks items, recipes, icons, models, the set
-  effect and Eikthyr's drop table, and logs PASS/FAIL lines.
+- `bossspoils_selftest` (console): checks items, recipes, icons, models, status
+  effects and both bosses' drop tables, and logs PASS/FAIL lines.
 - **Developer / Run in-game test**: on the next start, the game loads a throwaway
   character and world named `BossSpoilsTest`, kills Eikthyr twice, picks up the
   leather, builds a workbench, crafts and upgrades both pieces, equips them, checks
-  armor and the set bonus, and saves screenshots and `results.txt` to
+  armor and the set bonus, then kills The Elder, builds a level 2 forge, crafts and
+  equips the Rootbound Mace and hits a boar with it to check Rooted, then kills
+  Bonemass, raises the forge to level 3, crafts and equips the Bone Sword and checks
+  that its hits carry spirit damage, then kills Moder, crafts and equips the three
+  Dragon pieces and checks armor, Dragon's Tide, its speed, and a sword swing's slash
+  damage and stamina against a swing without the set. It saves
+  screenshots and `results.txt` to
   `BossSpoils/dumps/e2e`. The character and world are recreated on every run.
 - `bossspoils_dump` (console, or **Developer / Dump reference data**): writes the
   player body mesh, bones and vanilla armor data to `BossSpoils/dumps`. The worn
-  overlay script reads these. Dumps are game data and are never committed.
+  overlay script reads these. It also writes `held_MaceIron` and `held_SwordIron` (.txt/.obj):
+  the iron mace and sword in the space of the hand, which the Rootbound Mace and Bone
+  Sword models are built against. For helmets it writes `held_HelmetDrake`,
+  `helmet_mount.txt` (where the player wears a helmet) and
+  `player_head_in_helmet_space.obj` (the head in the helmet's space), which the
+  Dragon Helmet is fitted against.
+  Dumps are game data and are never committed.
 
 See the repository README for building from source and regenerating the art.

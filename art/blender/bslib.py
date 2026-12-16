@@ -564,7 +564,7 @@ def rune_tubes(name, strokes, center, size, height, radius, mat, rotation=0.0, s
 
 # --------------------------------------------------------------------------- low poly, uv, bake
 
-def make_low(high_parts, name, voxel, target_tris):
+def make_low(high_parts, name, voxel, target_tris, relax=12):
     joined = join(high_parts, name + "_tmp")
     rem = joined.modifiers.new("Remesh", "REMESH")
     rem.mode = "VOXEL"
@@ -573,7 +573,7 @@ def make_low(high_parts, name, voxel, target_tris):
     # normal map: left in the geometry they make the game's shadow map draw
     # jagged self-shadow shards across the model.
     smooth = joined.modifiers.new("Relax", "LAPLACIANSMOOTH")
-    smooth.iterations = 12
+    smooth.iterations = relax
     smooth.lambda_factor = 0.8
     smooth.lambda_border = 0.0
     smooth.use_volume_preserve = True
