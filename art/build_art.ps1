@@ -37,6 +37,7 @@ Invoke-Blender 'eikthyr_items.py' $itemArgs
 Invoke-Blender 'elder_items.py' $itemArgs
 Invoke-Blender 'bonemass_items.py' $itemArgs
 Invoke-Blender 'moder_items.py' $itemArgs
+Invoke-Blender 'mystical_hood_items.py' $itemArgs
 Invoke-Blender 'yagluth_items.py' $itemArgs
 Invoke-Blender 'queen_items.py' $itemArgs
 Invoke-Blender 'fader_items.py' $itemArgs

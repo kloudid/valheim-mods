@@ -11,19 +11,23 @@ using UnityEngine;
 namespace BossSpoils.Bosses.Eikthyr
 {
     /// <summary>
-    /// Eikthyr drops Mystical Leather, which crafts into the Mystical Leather Tunic
-    /// or Pants. Wearing both grants the Thunderstag's Stride set bonus.
+    /// Eikthyr drops Mystical Leather, which crafts into the Mystical Leather Hood, Tunic
+    /// or Pants. Wearing all three grants the Thunderstag's Stride set bonus.
     /// </summary>
     internal sealed class EikthyrModule : IBossModule
     {
         public const string LeatherPrefab = "MysticalLeather";
         public const string TunicPrefab = "ArmorMysticalLeatherChest";
         public const string PantsPrefab = "ArmorMysticalLeatherLegs";
+        public const string HoodPrefab = "HelmetMysticalLeatherHood";
+        public const int SetSize = 3;
         public const string SetName = "BossSpoils_MysticalLeather";
         public const string SetEffectName = "SE_BossSpoils_Thunderstag";
 
         private const string DeerHide = "DeerHide";
         private const string HardAntler = "HardAntler";
+        /// <summary>The hood is modelled in the helmet attach space measured from this helmet.</summary>
+        private const string HoodBase = "HelmetDrake";
 
         /// <summary>Storm blue, taken from the colour of Eikthyr's lightning.</summary>
         public static readonly Color StormGlow = new Color(0.35f, 0.82f, 1f);
@@ -43,6 +47,7 @@ namespace BossSpoils.Bosses.Eikthyr
         private CustomItem _leather;
         private CustomItem _tunic;
         private CustomItem _pants;
+        private CustomItem _hood;
         private SE_Stats _setEffect;
         private BossDrop _drop;
 
@@ -59,6 +64,7 @@ namespace BossSpoils.Bosses.Eikthyr
             _setEffect = CreateSetEffect();
             _tunic = CreateArmorPiece(TunicPrefab, "ArmorLeatherChest", "tunic", _config.Tunic);
             _pants = CreateArmorPiece(PantsPrefab, "ArmorLeatherLegs", "pants", _config.Pants);
+            _hood = CreateHood();
 
             _drop = new BossDrop(BossPrefabName, LeatherPrefab);
             _drop.Attach(_leather.ItemPrefab);
@@ -143,6 +149,73 @@ namespace BossSpoils.Bosses.Eikthyr
             return item;
         }
 
+        private CustomItem CreateHood()
+        {
+            ArmorPieceConfig cfg = _config.Hood;
+            var itemConfig = new ItemConfig
+            {
+                Name = "$item_bossspoils_mysticalleather_hood",
+                Description = "$item_bossspoils_mysticalleather_hood_description",
+                Icons = Icons("icons/eikthyr/mystical_leather_hood.png"),
+                CraftingStation = CraftingStations.Workbench,
+                RepairStation = CraftingStations.Workbench,
+                MinStationLevel = cfg.StationLevel.Value,
+                Requirements = new[]
+                {
+                    new RequirementConfig(LeatherPrefab, cfg.LeatherCost.Value, 0, true),
+                    new RequirementConfig(DeerHide, 0, cfg.DeerHidePerUpgrade.Value, true),
+                    new RequirementConfig(HardAntler, 0, cfg.HardAntlerPerUpgrade.Value, true),
+                },
+            };
+
+            var item = new CustomItem(HoodPrefab, HoodBase, itemConfig);
+
+            // A helmet is worn the way a weapon is held: the game copies the "attach" child onto
+            // the head joint. The hood is modelled in that space, fitted around both player heads,
+            // so the same mesh is the worn and the ground model.
+            bool swapped = ItemVisuals.ReplaceGroundModel(item.ItemPrefab, "meshes/eikthyr/mystical_leather_hood.vmesh", new ModelTextures
+            {
+                Albedo = "textures/eikthyr/mystical_leather_hood_albedo.png",
+                Normal = "textures/eikthyr/mystical_leather_hood_normal.png",
+                Emission = "textures/eikthyr/mystical_leather_hood_emission.png",
+                EmissionColor = Color.white * 1.8f,
+                Glossiness = 0.12f,
+            }, meshInAttachSpace: true);
+
+            if (swapped && _config.GlowLight.Value)
+            {
+                AddRootGlow(item.ItemPrefab);
+            }
+
+            ItemManager.Instance.AddItem(item);
+            return item;
+        }
+
+        /// <summary>
+        /// The light hangs off the item's root, not off the model inside "attach", because the
+        /// player wears a copy of "attach": the hood glows on the ground but not on the head.
+        /// </summary>
+        private static void AddRootGlow(GameObject prefab)
+        {
+            MeshRenderer visual = prefab.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(r => r.name == ItemVisuals.VisualName);
+            Vector3 center = visual != null
+                ? prefab.transform.InverseTransformPoint(visual.transform.TransformPoint(visual.GetComponent<MeshFilter>().sharedMesh.bounds.center))
+                : Vector3.zero;
+
+            var lightObject = new GameObject("bossspoils_glow");
+            lightObject.layer = prefab.layer;
+            lightObject.transform.SetParent(prefab.transform, false);
+            lightObject.transform.localPosition = center + new Vector3(0f, 0.15f, 0f);
+
+            var light = lightObject.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = StormGlow;
+            light.range = 1.4f;
+            light.intensity = 0.5f;
+            light.shadows = LightShadows.None;
+            light.renderMode = LightRenderMode.ForceVertex;
+        }
+
         private SE_Stats CreateSetEffect()
         {
             SE_Stats effect = ScriptableObject.CreateInstance<SE_Stats>();
@@ -164,7 +237,7 @@ namespace BossSpoils.Bosses.Eikthyr
         /// </summary>
         private void ApplyConfig()
         {
-            if (_tunic == null || _pants == null)
+            if (_tunic == null || _pants == null || _hood == null)
             {
                 return;
             }
@@ -175,6 +248,13 @@ namespace BossSpoils.Bosses.Eikthyr
 
                 ApplyPiece(_tunic, _config.Tunic);
                 ApplyPiece(_pants, _config.Pants);
+                ApplyPiece(_hood, _config.Hood);
+
+                ItemDrop.ItemData.SharedData hood = _hood.ItemDrop.m_itemData.m_shared;
+                hood.m_damageModifiers = new List<HitData.DamageModPair>();
+                hood.m_equipStatusEffect = null;
+                hood.m_helmetHideHair = ItemDrop.ItemData.HelmetHairType.Hidden;
+                hood.m_helmetHideBeard = ItemDrop.ItemData.HelmetHairType.Default;
 
                 ItemDrop.ItemData.SharedData tunic = _tunic.ItemDrop.m_itemData.m_shared;
                 tunic.m_damageModifiers = _config.TunicLightningResistance.Value
@@ -190,12 +270,12 @@ namespace BossSpoils.Bosses.Eikthyr
                 _setEffect.m_jumpStaminaUseModifier = -_config.SetJumpStaminaReduction.Value;
                 _setEffect.m_speedModifier = _config.SetSpeedBonus.Value;
 
-                foreach (CustomItem piece in new[] { _tunic, _pants })
+                foreach (CustomItem piece in new[] { _hood, _tunic, _pants })
                 {
                     ItemDrop.ItemData.SharedData shared = piece.ItemDrop.m_itemData.m_shared;
                     bool setOn = _config.SetBonusEnabled.Value;
                     shared.m_setName = setOn ? SetName : string.Empty;
-                    shared.m_setSize = setOn ? 2 : 0;
+                    shared.m_setSize = setOn ? SetSize : 0;
                     shared.m_setStatusEffect = setOn ? _setEffect : null;
                 }
             }
@@ -265,7 +345,7 @@ namespace BossSpoils.Bosses.Eikthyr
                 yield break;
             }
 
-            foreach (string name in new[] { LeatherPrefab, TunicPrefab, PantsPrefab })
+            foreach (string name in new[] { LeatherPrefab, HoodPrefab, TunicPrefab, PantsPrefab })
             {
                 GameObject prefab = db.GetItemPrefab(name);
                 ItemDrop drop = prefab != null ? prefab.GetComponent<ItemDrop>() : null;
@@ -297,7 +377,7 @@ namespace BossSpoils.Bosses.Eikthyr
                 yield return "SKIP recipes and set effect (checked once a world is loaded)";
             }
 
-            foreach (string name in inWorld ? new[] { TunicPrefab, PantsPrefab } : new string[0])
+            foreach (string name in inWorld ? new[] { HoodPrefab, TunicPrefab, PantsPrefab } : new string[0])
             {
                 Recipe recipe = db.m_recipes.FirstOrDefault(r => r != null && r.m_item != null && r.m_item.name == name);
                 if (recipe == null)
@@ -315,7 +395,7 @@ namespace BossSpoils.Bosses.Eikthyr
                 yield return $"{(stationOk && leatherOk && resolved ? "PASS" : "FAIL")} recipe {name}: station {station} lvl {recipe.m_minStationLevel}, needs {resources}";
 
                 ItemDrop.ItemData.SharedData shared = recipe.m_item.m_itemData.m_shared;
-                bool setOk = !_config.SetBonusEnabled.Value || (shared.m_setStatusEffect != null && shared.m_setSize == 2);
+                bool setOk = !_config.SetBonusEnabled.Value || (shared.m_setStatusEffect != null && shared.m_setSize == SetSize);
                 yield return $"{(setOk ? "PASS" : "FAIL")} {name}: armor {shared.m_armor}+{shared.m_armorPerLevel}/lvl, set {shared.m_setName} x{shared.m_setSize} -> {(shared.m_setStatusEffect != null ? shared.m_setStatusEffect.name : "none")}";
 
             }
@@ -343,6 +423,8 @@ namespace BossSpoils.Bosses.Eikthyr
     internal static class EikthyrConfigExtensions
     {
         public static int LeatherCostFor(this EikthyrConfig config, string prefab) =>
-            prefab == EikthyrModule.TunicPrefab ? config.Tunic.LeatherCost.Value : config.Pants.LeatherCost.Value;
+            prefab == EikthyrModule.TunicPrefab ? config.Tunic.LeatherCost.Value
+            : prefab == EikthyrModule.HoodPrefab ? config.Hood.LeatherCost.Value
+            : config.Pants.LeatherCost.Value;
     }
 }

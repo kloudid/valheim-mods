@@ -6,26 +6,27 @@ is built one boss at a time: Eikthyr, The Elder, Bonemass, Moder, Yagluth, the Q
 ## Eikthyr: Mystical Leather
 
 Eikthyr now also drops **6 Mystical Leather**, a dark hide threaded with storm-blue
-sinew. At a workbench it becomes one of two pieces, so each kill gives you one
-piece: kill him twice for the set.
+sinew. At a workbench it becomes one of three pieces, so each kill gives you one
+piece: kill him three times for the set.
 
-| | Mystical Leather Tunic | Mystical Leather Pants |
-|---|---|---|
-| Recipe | 6 Mystical Leather | 6 Mystical Leather |
-| Crafted at | Workbench level 2 | Workbench level 2 |
-| Upgrade (per level) | 4 Deer Hide, 1 Hard Antler | 4 Deer Hide, 1 Hard Antler |
-| Max quality | 4 (needs workbench level 5) | 4 (needs workbench level 5) |
-| Armor | 6, +2 per level | 6, +2 per level |
-| Durability | 800, +200 per level | 800, +200 per level |
-| Weight | 4 | 4 |
-| Special | Resistant to lightning | +5% movement speed, 10% less run stamina |
+| | Mystical Leather Hood | Mystical Leather Tunic | Mystical Leather Pants |
+|---|---|---|---|
+| Recipe | 6 Mystical Leather | 6 Mystical Leather | 6 Mystical Leather |
+| Crafted at | Workbench level 2 | Workbench level 2 | Workbench level 2 |
+| Upgrade (per level) | 4 Deer Hide, 1 Hard Antler | 4 Deer Hide, 1 Hard Antler | 4 Deer Hide, 1 Hard Antler |
+| Max quality | 4 (needs workbench level 5) | 4 (needs workbench level 5) | 4 (needs workbench level 5) |
+| Armor | 6, +2 per level | 6, +2 per level | 6, +2 per level |
+| Durability | 800, +200 per level | 800, +200 per level | 800, +200 per level |
+| Weight | 4 | 4 | 4 |
+| Special | None | Resistant to lightning | +5% movement speed, 10% less run stamina |
 
-**Set bonus, Thunderstag's Stride** (both pieces worn): you move 10% faster,
+**Set bonus, Thunderstag's Stride** (all three pieces worn): you move 10% faster,
 running costs 15% less stamina and jumping 20% less.
 
-Both pieces, and the leather itself, have their own models when they lie on the
+All three pieces, and the leather itself, have their own models when they lie on the
 ground, glow faintly blue so you can find them at night, and have their own
-inventory icons. Worn, the tunic and pants are charcoal leather with glowing
+inventory icons. The hood (the Thunderstag Hood design) has antler tines breaking
+through it, bound with glowing sinew, and a fur ruff; it hides the hair when worn. Worn, the tunic and pants are charcoal leather with glowing
 storm-blue trim, the Thunderstag rune on the chest and lightning wraps on the shins.
 
 ### Balance notes

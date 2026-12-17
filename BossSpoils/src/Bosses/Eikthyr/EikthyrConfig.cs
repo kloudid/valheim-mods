@@ -60,6 +60,8 @@ namespace BossSpoils.Bosses.Eikthyr
         public ConfigEntry<float> DropChance;
         public ConfigEntry<bool> DropOnePerPlayer;
 
+        public ArmorPieceConfig Hood;
+
         public ArmorPieceConfig Tunic;
         public ConfigEntry<bool> TunicLightningResistance;
 
@@ -76,6 +78,7 @@ namespace BossSpoils.Bosses.Eikthyr
         public static EikthyrConfig Bind(ConfigFile file)
         {
             const string drop = "Eikthyr - Drop";
+            const string hood = "Eikthyr - Mystical Leather Hood";
             const string tunic = "Eikthyr - Mystical Leather Tunic";
             const string pants = "Eikthyr - Mystical Leather Pants";
             const string set = "Eikthyr - Set bonus";
@@ -92,6 +95,8 @@ namespace BossSpoils.Bosses.Eikthyr
                 DropOnePerPlayer = file.BindConfig(drop, "One stack per player", false,
                     "Drop a full stack for every player nearby instead of one stack per kill.", true),
 
+                Hood = ArmorPieceConfig.Bind(file, hood, 0f),
+
                 Tunic = ArmorPieceConfig.Bind(file, tunic, 0f),
                 TunicLightningResistance = file.BindConfig(tunic, "Lightning resistance", true,
                     "The tunic makes its wearer resistant to lightning damage.", true),
@@ -101,7 +106,7 @@ namespace BossSpoils.Bosses.Eikthyr
                     "Change to stamina used while running: -0.1 is 10% less.", true, null, new AcceptableValueRange<float>(-0.9f, 0.9f)),
 
                 SetBonusEnabled = file.BindConfig(set, "Enabled", true,
-                    "Wearing the tunic and pants together grants Thunderstag's Stride.", true),
+                    "Wearing the hood, tunic and pants together grants Thunderstag's Stride.", true),
                 SetRunStaminaReduction = file.BindConfig(set, "Run stamina reduction", 0.15f,
                     "Thunderstag's Stride: share of run stamina saved, 0.15 is 15% less.", true, null, new AcceptableValueRange<float>(0f, 0.9f)),
                 SetJumpStaminaReduction = file.BindConfig(set, "Jump stamina reduction", 0.2f,

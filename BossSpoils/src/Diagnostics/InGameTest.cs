@@ -200,8 +200,8 @@ namespace BossSpoils.Diagnostics
             }
 
             yield return StageGroundShots(player, "",
-                new[] { EikthyrModule.TunicPrefab, EikthyrModule.LeatherPrefab, EikthyrModule.PantsPrefab },
-                new[] { "tunic", "leather", "pants" });
+                new[] { EikthyrModule.TunicPrefab, EikthyrModule.LeatherPrefab, EikthyrModule.PantsPrefab, EikthyrModule.HoodPrefab },
+                new[] { "tunic", "leather", "pants", "hood" });
 
             // ---- Eikthyr
             // First kill: Mystical Leather for the tunic.
@@ -213,6 +213,11 @@ namespace BossSpoils.Diagnostics
             // Second kill: Mystical Leather for the pants.
             yield return KillEikthyrAndCollect(player, 2);
             yield return Craft(player, EikthyrModule.PantsPrefab, upgrade: false);
+
+            // A third kill's worth of Mystical Leather for the hood.
+            player.GetInventory().AddItem(EikthyrModule.LeatherPrefab, 6, 1, 0, 0L, "", false, true);
+            yield return CraftingScreenshot(player, _workbench, EikthyrModule.HoodPrefab);
+            yield return Craft(player, EikthyrModule.HoodPrefab, upgrade: false);
 
             // Upgrade the tunic to quality 2 (needs Deer Hide, Hard Antler and workbench level 3).
             player.GetInventory().AddItem("DeerHide", 4, 1, 0, 0L, "", false, true);
@@ -651,19 +656,34 @@ namespace BossSpoils.Diagnostics
             // Take off the starting rags so only the Mystical set counts.
             player.UnequipAllItems();
             yield return new WaitForSeconds(0.5f);
-            foreach (ItemDrop.ItemData item in inventory.GetAllItems()
-                         .Where(i => i.m_shared.m_name.StartsWith("$item_bossspoils_mysticalleather_")).ToList())
+            List<ItemDrop.ItemData> pieces = inventory.GetAllItems()
+                .Where(i => i.m_shared.m_name.StartsWith("$item_bossspoils_mysticalleather_")).ToList();
+            ItemDrop.ItemData hood = pieces.FirstOrDefault(i => i.m_shared.m_name == "$item_bossspoils_mysticalleather_hood");
+            Check(hood != null, "the Mystical Leather Hood is in the inventory");
+            foreach (ItemDrop.ItemData item in pieces.Where(i => i != hood))
             {
                 player.EquipItem(item, true);
             }
             yield return new WaitForSeconds(1.5f);
+            bool withoutHood = player.GetSEMan().HaveStatusEffect(EikthyrModule.SetEffectName.GetStableHashCode());
+            Check(!withoutHood, "Thunderstag's Stride is not active with only the tunic and pants on");
+
+            if (hood != null)
+            {
+                player.EquipItem(hood, true);
+            }
+            yield return new WaitForSeconds(1.5f);
 
             float armor = player.GetBodyArmor();
-            float expected = (6f + 2f) + 6f;
-            Check(Mathf.Approximately(armor, expected), $"body armor with tunic q2 + pants q1 is {armor} (expected {expected})");
+            float expected = (6f + 2f) + 6f + 6f;
+            Check(Mathf.Approximately(armor, expected), $"body armor with tunic q2 + pants q1 + hood q1 is {armor} (expected {expected})");
+
+            Transform head = player.GetComponentInChildren<VisEquipment>()?.m_helmet;
+            MeshRenderer worn = head != null ? head.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(r => r.name == ItemVisuals.VisualName) : null;
+            Check(worn != null && worn.gameObject.activeInHierarchy, "the worn hood shows the Blender model on the head");
 
             bool setActive = player.GetSEMan().HaveStatusEffect(EikthyrModule.SetEffectName.GetStableHashCode());
-            Check(setActive, "Thunderstag's Stride set bonus is active with both pieces on");
+            Check(setActive, "Thunderstag's Stride set bonus is active with the hood, tunic and pants on");
             StatusEffect stride = player.GetSEMan().GetStatusEffect(EikthyrModule.SetEffectName.GetStableHashCode());
             float strideSpeed = stride is SE_Stats strideStats ? strideStats.m_speedModifier : 0f;
             Check(Mathf.Approximately(strideSpeed, 0.1f), $"Thunderstag's Stride gives {strideSpeed:+0%;-0%} movement speed (expected +10%)");
@@ -689,6 +709,15 @@ namespace BossSpoils.Diagnostics
             FreeCamera(chest - forward * 2.6f + Vector3.up * 0.3f, chest);
             yield return new WaitForSeconds(2f);
             yield return Screenshot(prefix + "_back");
+
+            Vector3 headPos = player.transform.position + Vector3.up * 1.65f;
+            FreeCamera(headPos + (forward * 1.0f + right * 0.6f).normalized * 1.1f + Vector3.up * 0.1f, headPos);
+            yield return new WaitForSeconds(2f);
+            yield return Screenshot(prefix + "_head");
+
+            FreeCamera(headPos + (-forward * 1.0f + right * 0.7f).normalized * 1.1f + Vector3.up * 0.15f, headPos);
+            yield return new WaitForSeconds(2f);
+            yield return Screenshot(prefix + "_head_back");
             EndFreeCamera();
         }
 
