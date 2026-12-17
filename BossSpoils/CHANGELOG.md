@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- New Mystical Leather Hood, crafted at the workbench from 6 Mystical Leather like the
+  tunic and pants (6 armor, +2 per level). It has its own model (the Thunderstag Hood
+  design, with antler tines and a fur ruff) and icon, and glows faintly blue on the ground.
+- Thunderstag's Stride now needs all three pieces: hood, tunic and pants.
+
 ## 0.7.0
 
 - Fader drops the Emerald Flame Staff, ready to use: green fireballs with 180 fire and 60

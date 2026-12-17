@@ -3,7 +3,7 @@
   <PropertyGroup>
     <AssemblyName>BossSpoils</AssemblyName>
     <RootNamespace>BossSpoils</RootNamespace>
-    <Version>0.7.0</Version>
+    <Version>0.8.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
