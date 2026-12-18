@@ -1,6 +1,6 @@
 {
   "name": "BossSpoils",
-  "version_number": "0.8.19",
+  "version_number": "0.8.20",
   "website_url": "https://github.com/kloudid/valheim-mods",
   "description": "Every boss drops extra spoils that become new gear: Eikthyr's Mystical Leather hood and armor, The Elder's Rootbound Mace, Bonemass's Bone Sword, Moder's Dragon armor, Yagluth's Crown, the Queen's Poison Fang and Fader's Emerald Flame Staff.",
   "dependencies": [
