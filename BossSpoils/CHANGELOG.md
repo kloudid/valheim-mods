@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.20
+
+- Wearing the Crown of Yagluth grants **Yagluth's Protection** at every quality.
+  You become slightly resistant to pierce, fire and poison until you take it off.
+
 ## 0.8.19
 
 - Opened the Mystical Leather Hood under the chin and removed its lower clasp.

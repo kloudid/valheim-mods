@@ -28,7 +28,7 @@ namespace BossSpoils
     {
         public const string ModGuid = "kloudid.BossSpoils";
         public const string ModName = "Boss Spoils";
-        public const string ModVersion = "0.8.19";
+        public const string ModVersion = "0.8.20";
 
         internal static Plugin Instance { get; private set; }
 

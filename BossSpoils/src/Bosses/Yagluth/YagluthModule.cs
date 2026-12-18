@@ -18,6 +18,7 @@ namespace BossSpoils.Bosses.Yagluth
     {
         public const string CrownPrefab = "HelmetYagluthCrown";
         public const string CrownToken = "$item_bossspoils_yagluthcrown";
+        public const string ProtectionEffectName = "SE_BossSpoils_YagluthProtection";
 
         private const string CrownBase = "HelmetDrake";
         private const string BlackMetal = "BlackMetal";
@@ -34,6 +35,7 @@ namespace BossSpoils.Bosses.Yagluth
 
         private YagluthConfig _config;
         private CustomItem _crown;
+        private SE_Stats _protection;
         private BossDrop _drop;
 
         internal YagluthConfig Config => _config;
@@ -47,6 +49,7 @@ namespace BossSpoils.Bosses.Yagluth
 
         public void CreateContent()
         {
+            _protection = CreateProtection();
             CreateCrown();
 
             _drop = new BossDrop(BossPrefabName, CrownPrefab);
@@ -58,6 +61,23 @@ namespace BossSpoils.Bosses.Yagluth
             }
 
             ApplyConfig();
+        }
+
+        private static SE_Stats CreateProtection()
+        {
+            var effect = ScriptableObject.CreateInstance<SE_Stats>();
+            effect.name = ProtectionEffectName;
+            effect.m_name = "$se_bossspoils_yagluthprotection";
+            effect.m_tooltip = "$se_bossspoils_yagluthprotection_tooltip";
+            effect.m_icon = ModAssets.LoadSprite(IconPath);
+            effect.m_mods = new List<HitData.DamageModPair>
+            {
+                new HitData.DamageModPair { m_type = HitData.DamageType.Pierce, m_modifier = HitData.DamageModifier.SlightlyResistant },
+                new HitData.DamageModPair { m_type = HitData.DamageType.Fire, m_modifier = HitData.DamageModifier.SlightlyResistant },
+                new HitData.DamageModPair { m_type = HitData.DamageType.Poison, m_modifier = HitData.DamageModifier.SlightlyResistant },
+            };
+            ItemManager.Instance.AddStatusEffect(new CustomStatusEffect(effect, false));
+            return effect;
         }
 
         private void CreateCrown()
@@ -160,7 +180,7 @@ namespace BossSpoils.Bosses.Yagluth
                 shared.m_setName = string.Empty;
                 shared.m_setSize = 0;
                 shared.m_setStatusEffect = null;
-                shared.m_equipStatusEffect = null;
+                shared.m_equipStatusEffect = _protection;
                 shared.m_damageModifiers = new List<HitData.DamageModPair>();
                 // HelmetHairType has no "None": Default leaves the hair as it is (HelmetDrake uses
                 // HiddenNeck). The beard stays as HelmetDrake has it, Default.
@@ -238,7 +258,7 @@ namespace BossSpoils.Bosses.Yagluth
             bool statsOk = isHelmet && Mathf.Approximately(shared.m_armor, _config.Armor.Value)
                            && Mathf.Approximately(shared.m_armorPerLevel, _config.ArmorPerLevel.Value)
                            && shared.m_maxQuality == _config.MaxQuality.Value
-                           && shared.m_equipStatusEffect == null && shared.m_setStatusEffect == null;
+                           && shared.m_equipStatusEffect == _protection && shared.m_setStatusEffect == null;
             yield return $"{(statsOk ? "PASS" : "FAIL")} {CrownPrefab}: {shared.m_itemType}, armor {shared.m_armor}+{shared.m_armorPerLevel}/lvl, durability {shared.m_maxDurability}+{shared.m_durabilityPerLevel}/lvl, weight {shared.m_weight}, max quality {shared.m_maxQuality}, own effect {(shared.m_equipStatusEffect != null ? shared.m_equipStatusEffect.name : "none")}";
 
             ItemDrop.ItemData.HelmetHairType hair = _config.HideHair.Value ? ItemDrop.ItemData.HelmetHairType.Hidden : ItemDrop.ItemData.HelmetHairType.Default;
@@ -275,6 +295,11 @@ namespace BossSpoils.Bosses.Yagluth
             }
             else
             {
+                var protection = db.GetStatusEffect(ProtectionEffectName.GetStableHashCode()) as SE_Stats;
+                bool registered = protection != null && protection.m_icon != null && protection.m_ttl == 0f &&
+                                  protection.m_mods.Count == 3 && shared.m_damageModifiers.Count == 0;
+                yield return $"{(registered ? "PASS" : "FAIL")} Yagluth's Protection registered with three resistances and no timer";
+
                 Recipe recipe = db.m_recipes.FirstOrDefault(r => r != null && r.m_item != null && r.m_item.name == CrownPrefab);
                 if (recipe == null)
                 {

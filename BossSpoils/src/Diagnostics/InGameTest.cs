@@ -1409,6 +1409,25 @@ namespace BossSpoils.Diagnostics
             }
         }
 
+        private static void CheckCrownProtection(Player player, bool worn, string stage)
+        {
+            var effects = new List<StatusEffect>();
+            player.GetSEMan().GetHUDStatusEffects(effects);
+            int count = effects.Count(e => e.name == YagluthModule.ProtectionEffectName);
+            bool active = player.GetSEMan().HaveStatusEffect(YagluthModule.ProtectionEffectName.GetStableHashCode());
+            Check(active == worn && count == (worn ? 1 : 0), $"Yagluth's Protection {stage}: active={active}, HUD icons={count}");
+
+            // Exercise the game's resistance calculation without injuring the test character.
+            var mods = player.GetDamageModifiers(null);
+            var hit = new HitData();
+            hit.m_damage.m_pierce = hit.m_damage.m_fire = hit.m_damage.m_poison = hit.m_damage.m_slash = 100f;
+            hit.ApplyResistance(mods, out _);
+            float expected = worn ? 75f : 100f;
+            var damage = hit.m_damage;
+            Check(damage.m_pierce == expected && damage.m_fire == expected && damage.m_poison == expected && damage.m_slash == 100f,
+                $"Crown resistance {stage}: pierce {damage.m_pierce}, fire {damage.m_fire}, poison {damage.m_poison}, slash {damage.m_slash}");
+        }
+
         private static IEnumerator CrownChecks(Player player, YagluthConfig config)
         {
             Inventory inventory = player.GetInventory();
@@ -1445,8 +1464,10 @@ namespace BossSpoils.Diagnostics
 
             player.UnequipAllItems();
             yield return new WaitForSeconds(0.5f);
+            CheckCrownProtection(player, false, "before equipping");
             player.EquipItem(crown, false);
             yield return new WaitForSeconds(1.5f);
+            CheckCrownProtection(player, true, "at quality 1");
 
             float armor = player.GetBodyArmor();
             Check(crown.m_equipped && Mathf.Approximately(armor, config.Armor.Value),
@@ -1474,6 +1495,12 @@ namespace BossSpoils.Diagnostics
             }
 
             yield return CrownShots(player, vis);
+            player.UnequipItem(crown, false);
+            yield return new WaitForSeconds(0.5f);
+            CheckCrownProtection(player, false, "after removal");
+            player.EquipItem(crown, false);
+            yield return new WaitForSeconds(0.5f);
+            CheckCrownProtection(player, true, "after re-equipping");
 
             if (!config.UpgradesEnabled.Value || config.MaxQuality.Value < 2)
             {
@@ -1497,6 +1524,7 @@ namespace BossSpoils.Diagnostics
             float expected = config.Armor.Value + config.ArmorPerLevel.Value;
             Check(upgraded != null && upgraded.m_equipped && Mathf.Approximately(upgradedArmor, expected),
                 $"body armor with the Crown of Yagluth q2 on is {upgradedArmor} (expected {expected})");
+            CheckCrownProtection(player, true, "at quality 2");
         }
 
         private static IEnumerator BonefatherFit(Player player, YagluthConfig config)

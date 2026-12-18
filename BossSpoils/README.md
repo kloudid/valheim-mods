@@ -162,9 +162,14 @@ the world settings do not add more). It cannot be crafted, only upgraded at a fo
 | Forge level | 2 for quality 2, up to 4 for quality 4 |
 | Max quality | 4 |
 | Armor | **35**, +2 per level |
+| Yagluth's Protection | Slightly resistant to pierce, fire and poison while worn |
 | Durability | 1000, +200 per level |
 | Weight | 3 |
 | Movement speed | no penalty |
+
+**Yagluth's Protection** uses Valheim's Slightly Resistant tier at every quality.
+On its own it reduces each of those damage types by 25%. The crown icon appears
+on the status bar while you wear it. Removing the crown ends the effect.
 
 The Padded Helmet, for comparison, gives 26 armor. The **Bonefather** crown has
 curved ivory horns and a red-eyed skull on a gold band. Its eyes and gems glow,
@@ -176,7 +181,7 @@ by default.
 Michael set the drop (a crown from Yagluth) and the 35 armor. The rest are guesses:
 the upgrade cost (5 Black Metal and 1 Torn Spirit per level), +2 armor per level and
 the forge levels. Durability, weight and max quality are copied from the Padded
-Helmet. Every value is in the config file and synced from the server.
+Helmet. The server syncs the crown's equipment stats and upgrade costs.
 
 ## The Queen: Poison Fang
 
@@ -306,8 +311,9 @@ Changes made in game with a config manager apply immediately.
 ## For developers
 
 - Launch Valheim with `-bossspoils-yagluth-test` to check Bonefather in a fresh
-  local world. The run checks Yagluth's drops, the upgrade at the forge and
-  the crown on both player models. Results go to `BossSpoils/dumps/Bonefather*`.
+  local world. The run checks Yagluth's drops, the buff and damage modifiers
+  on equip, removal and upgrade, and the crown on both player models.
+  Results go to `BossSpoils/dumps/Bonefather*`.
 - Launch Valheim with `-bossspoils-fader-test` to check Fader's drops, the held
   staff, fireball, eitr cost and galdr table upgrade in a fresh local world.
   Results go to `BossSpoils/dumps/Cindermaw*`.
