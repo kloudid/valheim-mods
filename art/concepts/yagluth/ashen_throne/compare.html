@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boss Spoils • Yagluth</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#eaf4f7;font:16px 'Segoe UI',sans-serif}
+main{margin:auto;width:min(1400px,96vw);padding:22px 0}
+header,nav,.choices{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,nav{flex-wrap:wrap}
+h1,h2{font:normal 36px Georgia,serif;color:#fff4df;margin:5px 0}
+h2{font-size:clamp(17px,2.25vw,34px)}
+small{font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:#e7c08b}
+button{border:1px solid #3a4c62;border-radius:5px;padding:10px 15px;background:#142035;color:#c3d8ec;font:inherit;cursor:pointer}
+button:hover{border-color:#e7c08b}
+button[aria-pressed=true]{background:#b1e4ed;color:#111928}
+.choices{align-items:stretch;gap:1px;background:#36475c;border-top:1px solid #af936c;margin-top:18px}
+article{text-align:center;flex:1;min-width:0;padding:20px 0 12px;background:radial-gradient(ellipse at 50% 40%,var(--mist),#10192b 76%)}
+article small{color:var(--accent);font-size:16px}
+.preview{width:100%;height:min(56vh,33vw);display:block;object-fit:contain}
+.icons{display:flex;justify-content:center;gap:2.5%;margin:5px auto}
+.icons img{width:26%;max-width:128px;object-fit:contain}
+footer{margin:15px auto;color:#a6b8ce;font-size:14px;text-align:center}
+@media(max-width:800px){nav{gap:4px}button{font-size:13px;padding:7px}h1{font-size:26px}article{padding:12px 0}h2{font-size:clamp(13px,3vw,24px)}}
+</style>
+<main>
+<header>
+<div><small>Boss Spoils / Yagluth</small><h1>Crown of Yagluth</h1></div>
+<nav aria-label="Comparison view">
+<button value="worn" aria-pressed="true">Front</button>
+<button value="alternate" aria-pressed="false">Alternate head</button>
+<button value="back" aria-pressed="false">Back</button>
+<button value="yagluth_crown" aria-pressed="false">Crown only</button>
+</nav>
+</header>
+<section class="choices" aria-live="polite">
+<article data-key="A" style="--mist:#542f24;--accent:#ffa25e">
+<small>A</small><h2>Coalheart</h2>
+<a href="A/renders/worn.png"><img class="preview" src="A/renders/worn.png" alt="Coalheart front"></a>
+<div class="icons"><img src="A/icons/yagluth_crown.png" alt="Crown inventory icon"></div>
+</article>
+<article data-key="B" style="--mist:#54402b;--accent:#f3c881">
+<small>B</small><h2>Bonefather</h2>
+<a href="B/renders/worn.png"><img class="preview" src="B/renders/worn.png" alt="Bonefather front"></a>
+<div class="icons"><img src="B/icons/yagluth_crown.png" alt="Crown inventory icon"></div>
+</article>
+<article data-key="C" style="--mist:#253558;--accent:#96e9fb">
+<small>C</small><h2>Veilfire</h2>
+<a href="C/renders/worn.png"><img class="preview" src="C/renders/worn.png" alt="Veilfire front"></a>
+<div class="icons"><img src="C/icons/yagluth_crown.png" alt="Crown inventory icon"></div>
+</article>
+</section>
+<footer>Blender fit previews with hair hidden for visibility. Select a render to see it at full resolution.</footer>
+</main>
+<script>
+const buttons = document.querySelectorAll('button');
+for(const button of buttons) button.onclick = () => {
+  for(const other of buttons) other.setAttribute('aria-pressed',String(button===other));
+  for(const card of document.querySelectorAll('article')){
+    const url=card.dataset.key+'/renders/'+button.value+'.png';
+    const image=card.querySelector('.preview');
+    image.src=url;
+    image.alt=card.querySelector('h2').textContent+' '+button.textContent;
+    card.querySelector('a').href=url;
+  }
+};
+</script>
+</html>

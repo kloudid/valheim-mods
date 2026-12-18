@@ -140,12 +140,14 @@ namespace BossSpoils.Bosses.Moder
 
             if (piece.Overlay != null)
             {
-                // Chest and legs are drawn on the player's body texture; the overlay is painted
-                // on top of the re-dyed vanilla leather.
+                // Painted leather covers the joints beneath the skinned scales.
                 string overlay = $"textures/moder/{piece.Overlay}_body_overlay.png";
                 ArmorDye.Apply(item.ItemDrop, DragonDye, "dragon",
                     ModAssets.Exists(overlay) ? ModAssets.LoadTexture(overlay) : null);
-                ItemVisuals.ReplaceGroundModel(item.ItemPrefab, $"meshes/moder/{piece.Art}.vmesh", Textures(piece.Art, 1.6f, 0.2f));
+                if (ItemVisuals.ReplaceGroundModel(item.ItemPrefab, $"meshes/moder/{piece.Art}.vmesh", Textures(piece.Art, 1.6f, 0.2f)))
+                {
+                    ItemVisuals.AttachArmor(item.ItemPrefab, $"meshes/moder/{piece.Art}_worn.vmesh", "rimefang_" + piece.Overlay);
+                }
             }
             else
             {
@@ -162,6 +164,7 @@ namespace BossSpoils.Bosses.Moder
         private static ModelTextures Textures(string art, float emission, float glossiness) => new ModelTextures
         {
             Albedo = $"textures/moder/{art}_albedo.png",
+            AlbedoFilter = FilterMode.Point,
             Normal = $"textures/moder/{art}_normal.png",
             Emission = $"textures/moder/{art}_emission.png",
             EmissionColor = Color.white * emission,
@@ -350,6 +353,10 @@ namespace BossSpoils.Bosses.Moder
                 if (name != HelmetPrefab)
                 {
                     bool dyed = shared.m_armorMaterial != null && shared.m_armorMaterial.name.EndsWith("_armor");
+                    var worn = db.GetItemPrefab(name).transform.Find("attach_skin")?.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                        .FirstOrDefault(r => r.enabled && r.name == (name == TunicPrefab ? "rimefang_tunic" : "rimefang_pants"));
+                    bool fitted = worn?.sharedMaterial != null && worn.sharedMesh != null && worn.sharedMesh.bindposes.Length > 0;
+                    yield return $"{(fitted ? "PASS" : "FAIL")} {name}: fitted Rimefang mesh on attach_skin";
                     yield return $"{(dyed ? "PASS" : "FAIL")} {name}: worn material {(shared.m_armorMaterial != null ? shared.m_armorMaterial.name : "none")}";
                 }
             }

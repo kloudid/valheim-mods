@@ -1,5 +1,115 @@
 # Changelog
 
+## 0.8.19
+
+- Opened the Mystical Leather Hood under the chin and removed its lower clasp.
+  The short sides flex with the neck and stay seated on the tunic as the head
+  turns. The brow jewel, antlers and Stormcrest colors are unchanged.
+
+## 0.8.18
+
+- The Mystical Leather Hood now slopes over the shoulders. A smooth leather
+  edge replaces the raised fur trim, and the clasp follows the curve of the
+  collar. The tunic keeps its own fur lining.
+
+## 0.8.17
+
+- Restored the Mystical Leather Hood's Stormcrest colors and antlers. The
+  reshaped hood has a smooth, plain back and a shorter neckline. The dropped
+  item, worn hood and inventory icon all use the updated design.
+
+## 0.8.16
+
+- The Mystical Leather Hood now uses Valheim's Troll Leather hood appearance,
+  fit and inventory icon. Existing hoods keep their upgrades and count toward
+  Thunderstag's Stride.
+
+## 0.8.15
+
+- Gave Cindermaw's flame a deeper emerald core and softer tips while
+  keeping the skull's glowing eyes and the fireball unchanged.
+
+## 0.8.14
+
+- Softened the Emerald Flame Staff's green glow so the skull and flame
+  facets are easier to see in hand and on the ground.
+
+## 0.8.13
+
+- Fader’s Emerald Flame Staff now uses Cindermaw’s horned dragon skull,
+  emerald fire and matching inventory icon. Existing staves get the new
+  appearance with their current upgrades.
+
+## 0.8.12
+
+- Added a soft green mist and light along the Bone Sword while held.
+- Extended the Mystical Leather tunic to the wrists with fitted indigo
+  sleeves and pale cuff trim. Updated the ground model and icon to match.
+
+## 0.8.11
+
+- The Queen’s Poison Fang now uses Widowbite’s violet chitin, ivory mandibles
+  and glowing green venom eye on the ground, in hand and in flight. Updated
+  the inventory icon to match. Existing spears keep their stats and upgrades.
+
+## 0.8.10
+
+- Extended the Dragon tunic’s fitted blue sleeves to the wrists. The cuffs
+  follow the forearms and the fabric bends at the elbows. Updated the dropped
+  model and inventory icon to match.
+
+## 0.8.9
+
+- The Crown of Yagluth now uses Bonefather's curved ivory horns, gold band
+  and red-eyed skull, with a matching inventory icon. Existing crowns use
+  the new model too.
+
+## 0.8.8
+
+- Moder's Dragon Leather, helmet, tunic and trousers now use Rimefang models,
+  textures and icons. The scales, silver trim and fur move with the wearer.
+- Both the Dragon and Mystical Leather tunics now sit closer to the chest
+  and waist, with a narrower hem and lower-profile fittings.
+
+## 0.8.7
+
+- The Bone Sword now uses Graveward's carved ivory blade, green spirit runes,
+  skull guard and matching inventory icon. Its recipe and stats are unchanged.
+
+## 0.8.6
+
+- The Mystical Leather Hood now sits closer to the brow, cheeks and chin.
+  The crown is lower and rounder, and the fur collar follows the neck.
+
+## 0.8.5
+
+- The Elder's Roots and Rootbound Mace now use Thornheart models, pixel
+  textures and matching inventory icons. Green sap shines through the split
+  wood. The mace has a thorn-studded burl, a bronze collar and rawhide wraps.
+
+## 0.8.4
+
+- Reshaped the Stormcrest hood with a continuous sweep from the shoulders to
+  the crown, an arched face opening and a shorter fur trim. Updated its icon.
+
+## 0.8.3
+
+- Slimmed the three shoulder plates and shortened the sleeves on the equipped
+  Stormcrest tunic.
+
+## 0.8.2
+
+- Stormcrest now uses fitted 3D armor while equipped. The shoulder plates,
+  fur collar, harness, belt, pouch, knees, greaves and boots follow the player
+  skeleton. The armor keeps the materials and rune details of the ground models.
+
+## 0.8.1
+
+- Updated Mystical Leather and all three armor pieces to the Stormcrest design.
+  The rolled hide, antlered hood, tunic and pants have new models, textures and
+  icons. The equipped tunic and pants have matching storm-blue patterns.
+- Added a one-time Eikthyr test for checking the drop, crafting and equipped armor.
+
 ## 0.8.0
 
 - New Mystical Leather Hood, crafted at the workbench from 6 Mystical Leather like the

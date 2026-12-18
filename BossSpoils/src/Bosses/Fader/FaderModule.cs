@@ -30,8 +30,8 @@ namespace BossSpoils.Bosses.Fader
         private const string GlowName = "bossspoils_glow";
         private const string CloneSuffix = "_bossspoils_emerald";
 
-        /// <summary>The emerald orb's centre in the staff's attach space (the art's numbers).</summary>
-        private static readonly Vector3 OrbCentre = new Vector3(0f, 0f, 0.91f);
+        /// <summary>Centre of the emerald flame between Cindermaw's horns in attach space.</summary>
+        internal static readonly Vector3 FlameCentre = new Vector3(0f, 0f, 0.91f);
 
         /// <summary>Green of the flames, fireball and lights.</summary>
         public static readonly Color FlameGreen = new Color(0.2f, 1f, 0.45f);
@@ -117,13 +117,15 @@ namespace BossSpoils.Bosses.Fader
             bool swapped = ItemVisuals.ReplaceGroundModel(prefab, MeshPath, new ModelTextures
             {
                 Albedo = $"textures/fader/{Art}_albedo.png",
+                AlbedoFilter = FilterMode.Point,
                 Normal = $"textures/fader/{Art}_normal.png",
                 Emission = $"textures/fader/{Art}_emission.png",
-                EmissionColor = Color.white * 1.6f,
+                // Preserve contrast between the flame facets and the skull's inset eyes.
+                EmissionColor = new Color(0.72f, 0.9f, 0.76f),
                 Glossiness = 0.45f,
             }, meshInAttachSpace: true);
 
-            // The vanilla head flames, embers and light: green, and centred on the emerald orb.
+            // Keep the flames, embers and light between the horns.
             if (attach != null)
             {
                 foreach (Transform effect in attach.GetComponentsInChildren<Transform>(true)
@@ -132,22 +134,22 @@ namespace BossSpoils.Bosses.Fader
                 {
                     if (swapped)
                     {
-                        effect.position = attach.TransformPoint(OrbCentre);
+                        effect.position = attach.TransformPoint(FlameCentre);
                     }
                     Tint(effect.gameObject, false);
                     // Green reads far brighter than the vanilla orange: dim the held light so it
                     // does not wash the player green.
                     if (effect.GetComponent<Light>() is Light headLight)
                     {
-                        headLight.intensity *= 0.25f;
-                        headLight.range *= 0.5f;
+                        headLight.intensity *= 0.16f;
+                        headLight.range *= 0.45f;
                     }
                     // The head flames are additive and green reads brighter: smaller and fainter.
                     foreach (ParticleSystem flame in effect.GetComponents<ParticleSystem>())
                     {
                         ParticleSystem.MainModule main = flame.main;
-                        main.startSizeMultiplier *= 0.6f;
-                        main.startColor = Faded(main.startColor, 0.55f);
+                        main.startSizeMultiplier *= 0.54f;
+                        main.startColor = Faded(main.startColor, 0.38f);
                     }
                 }
             }
@@ -385,18 +387,18 @@ namespace BossSpoils.Bosses.Fader
         private static void AddGroundGlow(GameObject prefab)
         {
             Transform attach = prefab.transform.Find("attach");
-            Vector3 orb = attach != null ? prefab.transform.InverseTransformPoint(attach.TransformPoint(OrbCentre)) : Vector3.zero;
+            Vector3 flame = attach != null ? prefab.transform.InverseTransformPoint(attach.TransformPoint(FlameCentre)) : Vector3.zero;
 
             var lightObject = new GameObject(GlowName);
             lightObject.layer = prefab.layer;
             lightObject.transform.SetParent(prefab.transform, false);
-            lightObject.transform.localPosition = orb + new Vector3(0f, 0.15f, 0f);
+            lightObject.transform.localPosition = flame + new Vector3(0f, 0.15f, 0f);
 
             var light = lightObject.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = EmeraldGlow;
             light.range = 2f;
-            light.intensity = 0.8f;
+            light.intensity = 0.6f;
             light.shadows = LightShadows.None;
             light.renderMode = LightRenderMode.ForceVertex;
         }
@@ -536,8 +538,8 @@ namespace BossSpoils.Bosses.Fader
                     ? attach.GetComponentsInChildren<Light>(true).Where(l => !IsUpgraderGlow(attach, l.transform)).ToList()
                     : new List<Light>();
                 bool headOk = headLights.Count > 0 && headLights.All(l =>
-                    Vector3.Distance(attach.InverseTransformPoint(l.transform.position), OrbCentre) < 0.01f && l.color.g > l.color.r * 2f);
-                yield return $"{(headOk ? "PASS" : "FAIL")} {StaffPrefab} head flames and light are green and on the orb: " +
+                    Vector3.Distance(attach.InverseTransformPoint(l.transform.position), FlameCentre) < 0.01f && l.color.g > l.color.r * 2f);
+                yield return $"{(headOk ? "PASS" : "FAIL")} {StaffPrefab} green head light is between the horns: " +
                              string.Join(", ", headLights.Select(l => $"{l.name} {l.color} at {attach.InverseTransformPoint(l.transform.position)}"));
 
                 Light glow = prefab.GetComponentsInChildren<Light>(true).FirstOrDefault(l => l.name == GlowName);

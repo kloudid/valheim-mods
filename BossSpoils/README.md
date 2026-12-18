@@ -23,11 +23,15 @@ piece: kill him three times for the set.
 **Set bonus, Thunderstag's Stride** (all three pieces worn): you move 10% faster,
 running costs 15% less stamina and jumping 20% less.
 
-All three pieces, and the leather itself, have their own models when they lie on the
-ground, glow faintly blue so you can find them at night, and have their own
-inventory icons. The hood (the Thunderstag Hood design) has antler tines breaking
-through it, bound with glowing sinew, and a fur ruff; it hides the hair when worn. Worn, the tunic and pants are charcoal leather with glowing
-storm-blue trim, the Thunderstag rune on the chest and lightning wraps on the shins.
+The **Stormcrest** design pairs indigo leather with pale fur. The Mystical Leather
+Hood has pale branching antlers, a softly raised brow and an open neckline.
+The lower edge follows the shoulders as you turn your head.
+Fitted indigo sleeves bend at the elbows and end in silver-trimmed cuffs.
+Look for a strapped roll of hide with a blue stag rune. All four items glow
+faintly on the ground.
+The fitted tunic and pants use the same 3D details as their inventory icons.
+The shoulder plates move with your arms, and the knee guards, greaves and boots
+move with your legs. Painted leather underneath covers the joints.
 
 ### Balance notes
 
@@ -37,9 +41,10 @@ values are used.
 
 ## The Elder: Roots
 
-The Elder now also drops **5 Roots**, still twisting and glowing faintly green. At a
-forge, the Roots, bronze and fine wood make the **Rootbound Mace**, a burl of the
-Elder's roots with metal spikes driven through it. One kill gives enough Roots for one mace.
+The Elder drops **5 Roots**, enough to forge one **Rootbound Mace** with bronze
+and fine wood. The **Thornheart** design carries the green sap from the broken
+roots into the mace head. Look for patches of lichen between the bronze thorns
+and a forked mark on the collar.
 
 | | Rootbound Mace | Iron Mace (vanilla) |
 |---|---|---|
@@ -76,7 +81,9 @@ from the server.
 
 Bonemass now also drops **5 Legendary Bone Fragments**, ancient bones from his ooze
 that still hum. At a forge they are bound to iron with ordinary bone fragments into
-the **Bone Sword**, a blade that carries spirit damage, which hurts the undead
+the **Bone Sword**. Its **Graveward** design sets green runes into an ivory
+blade above a skull guard. A light green haze follows the blade while held.
+The sword deals spirit damage, which hurts the undead
 (skeletons, draugr, ghosts). One kill gives enough fragments for one sword.
 
 | | Bone Sword | Iron Sword (vanilla) |
@@ -126,10 +133,11 @@ and legs.
 attacks deal **15% more slash and pierce damage**, and attacking costs **10% less
 stamina**. The pieces have no other effects of their own.
 
-The leather and each piece have their own models and icons when they lie on the
-ground, and the leather glows a faint icy blue. Worn, the tunic and trousers are
-painted onto the body like other leather armor, and the helmet sits on the head
-like the vanilla Drake Helmet (it hides the hair but not the beard).
+The **Rimefang** set pairs ice-blue scales with silver bands and white wolf fur.
+The tunic has fitted blue sleeves with silver-edged cuffs at the wrists.
+The tunic and trousers use fitted 3D models over dyed leather at the joints.
+The horned helmet hides hair and leaves the beard visible. The Dragon Leather
+drop and all three pieces have matching inventory icons.
 
 ### Balance notes
 
@@ -158,10 +166,10 @@ the world settings do not add more). It cannot be crafted, only upgraded at a fo
 | Weight | 3 |
 | Movement speed | no penalty |
 
-The Padded Helmet, for comparison, gives 26 armor. The crown is a blackened iron band
-with jagged spikes, tallest at the front, ember cracks and an amber fire gem. It has
-its own model and icon, glows a faint ember orange on the ground (not while worn) and
-sits on the head without hiding the hair or beard.
+The Padded Helmet, for comparison, gives 26 armor. The **Bonefather** crown has
+curved ivory horns and a red-eyed skull on a gold band. Its eyes and gems glow,
+and it casts a faint orange light when dropped. Hair and beards remain visible
+by default.
 
 ### Balance notes
 
@@ -192,9 +200,9 @@ to be picked up again.
 
 The Carapace Spear, for comparison, does 115 pierce and no poison. Poison is dealt
 over a few seconds after the hit, on a stab and on a throw (a throw does 1.5 times the
-damage, as with every spear). The Fang is a dark wood shaft banded with chitin, its
-head a central fang between two hooked mandibles around a glowing green gland. It has
-its own model and icon, and glows a faint sickly green on the ground (not in the hand).
+damage, as with every spear). The **Widowbite** design pairs a violet chitin blade
+with ivory mandibles surrounding a glowing green venom eye. The same model appears
+on the ground, in hand and in flight. A faint green light surrounds the dropped spear.
 
 ### Balance notes
 
@@ -222,10 +230,9 @@ burn and poison instead of burning and bludgeoning.
 | Eitr | **45** per fireball |
 
 The Staff of Embers, for comparison, does 120 fire and 120 blunt for 35 eitr. Poison is
-dealt over a few seconds after the hit. The staff is the Dragon's Talon design: a dark
-flametal shaft, with three talons clutching an emerald orb and green flame above it. The
-head flames and light are green and sit on the orb; the fireball, its light and its
-explosion are green too. It has its own model and icon, and glows green on the ground.
+dealt over a few seconds after the hit. The **Cindermaw** design has a horned dragon
+skull with glowing eyes and emerald fire between its horns. The staff glows green
+on the ground and has a matching inventory icon.
 
 ### Balance notes
 
@@ -298,11 +305,42 @@ Changes made in game with a config manager apply immediately.
 
 ## For developers
 
+- Launch Valheim with `-bossspoils-yagluth-test` to check Bonefather in a fresh
+  local world. The run checks Yagluth's drops, the upgrade at the forge and
+  the crown on both player models. Results go to `BossSpoils/dumps/Bonefather*`.
+- Launch Valheim with `-bossspoils-fader-test` to check Fader's drops, the held
+  staff, fireball, eitr cost and galdr table upgrade in a fresh local world.
+  Results go to `BossSpoils/dumps/Cindermaw*`.
+- Launch Valheim with `-bossspoils-queen-test` to check the Queen's drops, the
+  held and thrown spear, both attacks, recovery and the black forge upgrade.
+  Results go to `BossSpoils/dumps/Widowbite*`.
+
+- Launch Valheim with `-bossspoils-moder-test` to check both fitted armor
+  sets in a temporary local world. The test defeats Moder, crafts the Dragon
+  set and verifies Dragon's Tide. Results go to `BossSpoils/dumps/Rimefang*`.
+
+- Launch Valheim with `-bossspoils-bonemass-test` to check Graveward in a
+  fresh local world. The test equips Stormcrest, defeats Bonemass, crafts
+  the Bone Sword and checks spirit damage on a hit. It saves results and
+  screenshots in `BossSpoils/dumps/Graveward*` and quits.
+
+- Launch Valheim with `-bossspoils-elder-test` to check Thornheart in a fresh
+  local world. The test equips the Stormcrest set, kills The Elder, checks the
+  drops, crafts the mace and tests a hit with Rooted guaranteed for that swing.
+  It saves results and screenshots in `BossSpoils/dumps/Thornheart*` and quits.
+- Launch Valheim with `-bossspoils-eikthyr-test` for a single automated Eikthyr
+  run. It creates a separate local character and world, checks item registration,
+  kills Eikthyr twice and supplies six extra leather for the hood. It crafts all
+  three pieces, upgrades the tunic and checks that the equipped armor follows
+  the player skeleton. It captures both player models and a crouching pose,
+  saves results and screenshots in a unique `BossSpoils/dumps/Stormcrest*`
+  folder and quits.
+  The launch flag leaves the full test's config and output alone.
 - `bossspoils_selftest` (console): checks items, recipes, icons, models, status
   effects and every boss's drop table, and logs PASS/FAIL lines.
 - **Developer / Run in-game test**: on the next start, the game loads a throwaway
   character and world named `BossSpoilsTest`, kills Eikthyr twice, picks up the
-  leather, builds a workbench, crafts and upgrades both pieces, equips them, checks
+  leather, builds a workbench, crafts all three pieces, upgrades the tunic, equips the set, checks
   armor and the set bonus, then kills The Elder, builds a level 2 forge, crafts and
   equips the Rootbound Mace and hits a boar with it to check Rooted, then kills
   Bonemass, raises the forge to level 3, crafts and equips the Bone Sword and checks

@@ -76,6 +76,7 @@ namespace BossSpoils.Bosses.Elder
             bool swapped = ItemVisuals.ReplaceGroundModel(_roots.ItemPrefab, "meshes/elder/elder_roots.vmesh", new ModelTextures
             {
                 Albedo = "textures/elder/elder_roots_albedo.png",
+                AlbedoFilter = FilterMode.Point,
                 Normal = "textures/elder/elder_roots_normal.png",
                 Emission = "textures/elder/elder_roots_emission.png",
                 EmissionColor = Color.white * 2f,
@@ -84,7 +85,7 @@ namespace BossSpoils.Bosses.Elder
 
             if (swapped && _config.GlowLight.Value)
             {
-                ItemVisuals.AddGlow(_roots.ItemPrefab, SapGlow, 1.4f, 0.6f);
+                ItemVisuals.AddGlow(_roots.ItemPrefab, SapGlow, 1.1f, 0.38f);
             }
 
             ItemManager.Instance.AddItem(_roots);
@@ -115,6 +116,7 @@ namespace BossSpoils.Bosses.Elder
             ItemVisuals.ReplaceGroundModel(_mace.ItemPrefab, "meshes/elder/rootbound_mace.vmesh", new ModelTextures
             {
                 Albedo = "textures/elder/rootbound_mace_albedo.png",
+                AlbedoFilter = FilterMode.Point,
                 Normal = "textures/elder/rootbound_mace_normal.png",
                 Emission = "textures/elder/rootbound_mace_emission.png",
                 EmissionColor = Color.white * 1.6f,

@@ -15,7 +15,7 @@ namespace BossSpoils.Core
     /// Layout (little endian):
     ///   char[4]  "VMSH"
     ///   uint32   version (1)
-    ///   uint32   flags   (1 = normals, 2 = uv0, 4 = colors, 8 = tangents)
+    ///   uint32   flags   (1 = normals, 2 = uv0, 4 = colors, 8 = tangents, 16 = skin)
     ///   uint32   vertexCount
     ///   uint32   submeshCount
     ///   float[3] boundsMin, float[3] boundsMax
@@ -24,6 +24,8 @@ namespace BossSpoils.Core
     ///   float[2] uv0[vertexCount]        if flags &amp; 2
     ///   byte[4]  colors[vertexCount]     if flags &amp; 4
     ///   float[4] tangents[vertexCount]   if flags &amp; 8
+    ///   if flags &amp; 16: byte boneCount, boneCount BinaryReader strings,
+    ///     then (byte firstBone, byte secondBone, byte secondWeight / 255) per vertex
     ///   per submesh: uint32 indexCount, uint32 indices[indexCount]
     /// </summary>
     internal static class VMeshReader
@@ -32,8 +34,9 @@ namespace BossSpoils.Core
         public const uint FlagUv0 = 2;
         public const uint FlagColors = 4;
         public const uint FlagTangents = 8;
+        public const uint FlagSkin = 16;
 
-        public static Mesh Read(byte[] data, string name)
+        public static Mesh Read(byte[] data, string name, SkinnedMeshRenderer body = null)
         {
             using (var reader = new BinaryReader(new MemoryStream(data), Encoding.ASCII))
             {
@@ -114,6 +117,11 @@ namespace BossSpoils.Core
                     mesh.tangents = tangents;
                 }
 
+                if ((flags & FlagSkin) != 0)
+                {
+                    ReadSkin(reader, mesh, body);
+                }
+
                 mesh.subMeshCount = submeshCount;
                 for (int s = 0; s < submeshCount; s++)
                 {
@@ -151,6 +159,48 @@ namespace BossSpoils.Core
                 mesh.UploadMeshData(false);
                 return mesh;
             }
+        }
+
+        private static void ReadSkin(BinaryReader reader, Mesh mesh, SkinnedMeshRenderer body)
+        {
+            if (body == null || body.sharedMesh == null)
+            {
+                throw new InvalidDataException("Player rig is unavailable");
+            }
+            Transform[] bones = body.bones;
+            Matrix4x4[] poses = body.sharedMesh.bindposes;
+            if (poses.Length != bones.Length)
+            {
+                throw new InvalidDataException("Player skeleton and bind poses do not match");
+            }
+            var indices = new int[reader.ReadByte()];
+            for (int i = 0; i < indices.Length; i++)
+            {
+                string name = reader.ReadString();
+                indices[i] = Array.FindIndex(bones, b => b != null && b.name == name);
+                if (indices[i] < 0)
+                {
+                    throw new InvalidDataException($"Player skeleton has no {name} joint");
+                }
+            }
+
+            var weights = new BoneWeight[mesh.vertexCount];
+            for (int i = 0; i < weights.Length; i++)
+            {
+                int first = reader.ReadByte(), second = reader.ReadByte();
+                float t = reader.ReadByte() / 255f;
+                if (first >= indices.Length || second >= indices.Length)
+                {
+                    throw new InvalidDataException($"Invalid bone index for vertex {i}");
+                }
+                weights[i] = new BoneWeight
+                {
+                    boneIndex0 = indices[first], boneIndex1 = indices[second],
+                    weight0 = 1f - t, weight1 = t,
+                };
+            }
+            mesh.bindposes = poses;
+            mesh.boneWeights = weights;
         }
 
         private static Vector3 ReadVector3(BinaryReader reader) =>

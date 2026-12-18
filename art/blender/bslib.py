@@ -719,7 +719,7 @@ def blender_to_unity(v):
     return (-v[0], v[2], -v[1])
 
 
-def export_vmesh(obj, path):
+def export_vmesh(obj, path, skin=None):
     """
     Writes obj (all modifiers applied, one UV map) in the vmesh format read by
     BossSpoils/src/Core/VMeshReader.cs. The axis change is a reflection, so
@@ -741,6 +741,10 @@ def export_vmesh(obj, path):
     mesh.calc_tangents(uvmap=uv_layer.name)
     corner_normals = mesh.corner_normals
 
+    # Optional two-bone skin. Keep names instead of baking a particular
+    # player's bone order or shipping any of the game's bind matrices.
+    names = sorted({name for a, b, _ in skin for name in (a,b)}) if skin else []
+    weights = []
     vertices = []
     lookup = {}
     indices = []
@@ -759,10 +763,16 @@ def export_vmesh(obj, path):
             key = (round(p[0], 6), round(p[1], 6), round(p[2], 6),
                    round(nn[0], 4), round(nn[1], 4), round(nn[2], 4),
                    round(uv[0], 6), round(uv[1], 6), round(tt[0], 4), round(tt[1], 4), round(tt[2], 4), -sign)
+            if skin:
+                a, b, t = skin[loop.vertex_index]
+                pair = (names.index(a), names.index(b), round(t*255))
+                key += pair
             idx = lookup.get(key)
             if idx is None:
                 idx = len(vertices)
                 lookup[key] = idx
+                if skin:
+                    weights.append(pair)
                 vertices.append((p, nn, (uv[0], uv[1]), (tt[0], tt[1], tt[2], -sign)))
             tri.append(idx)
         indices.extend((tri[0], tri[2], tri[1]))
@@ -776,7 +786,7 @@ def export_vmesh(obj, path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "wb") as f:
         f.write(b"VMSH")
-        f.write(struct.pack("<IIII", 1, 1 | 2 | 8, len(vertices), 1))
+        f.write(struct.pack("<IIII", 1, 1 | 2 | 8 | (16 if skin else 0), len(vertices), 1))
         f.write(struct.pack("<6f", *bmin, *bmax))
         for v in vertices:
             f.write(struct.pack("<3f", *v[0]))
@@ -786,6 +796,13 @@ def export_vmesh(obj, path):
             f.write(struct.pack("<2f", *v[2]))
         for v in vertices:
             f.write(struct.pack("<4f", *v[3]))
+        if skin:
+            f.write(bytes([len(names)]))
+            for name in names:
+                encoded = name.encode("ascii")
+                assert 0 < len(encoded) < 128
+                f.write(bytes([len(encoded)]) + encoded)
+            f.write(np.array(weights, dtype=np.uint8).tobytes())
         f.write(struct.pack("<I", len(indices)))
         f.write(struct.pack(f"<{len(indices)}I", *indices))
 
@@ -804,6 +821,17 @@ def read_vmesh(path):
     uv = np.frombuffer(data, np.float32, vc * 2, off).reshape(-1, 2) if flags & 2 else None; off += vc * 8 if flags & 2 else 0
     off += vc * 4 if flags & 4 else 0
     tan = np.frombuffer(data, np.float32, vc * 4, off).reshape(-1, 4) if flags & 8 else None; off += vc * 16 if flags & 8 else 0
+    if flags & 16:
+        count = data[off]
+        off += 1
+        names = []
+        for _ in range(count):
+            n = data[off]
+            names.append(data[off+1:off+1+n].decode("ascii"))
+            off += n+1
+        weights = np.frombuffer(data, np.uint8, vc*3, off).reshape(-1,3)
+        assert count == len(set(names)) and weights[:,:2].max() < count
+        off += vc*3
     subs = []
     for _ in range(sc):
         (n,) = struct.unpack_from("<I", data, off); off += 4
