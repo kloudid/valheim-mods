@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Jotunn.Managers;
 using UnityEngine;
 
 namespace BossSpoils.Core
@@ -10,6 +11,7 @@ namespace BossSpoils.Core
         public string Albedo;
         public string Normal;
         public string Emission;
+        public FilterMode AlbedoFilter = FilterMode.Trilinear;
         public Color EmissionColor = Color.white;
         public float Glossiness = 0.12f;
     }
@@ -17,7 +19,7 @@ namespace BossSpoils.Core
     /// <summary>
     /// Swaps the model an item shows when it lies on the ground (and on item stands)
     /// for a Blender model, keeping the cloned prefab's physics, sounds and networking.
-    /// Children named attach_* (what the player wears) are never touched.
+    /// Ground replacement leaves attach_skin alone. AttachArmor supplies the fitted mesh.
     /// </summary>
     internal static class ItemVisuals
     {
@@ -30,6 +32,45 @@ namespace BossSpoils.Core
         private static readonly int Glossiness = Shader.PropertyToID("_Glossiness");
         private static readonly int Metallic = Shader.PropertyToID("_Metallic");
         private static readonly int Cutoff = Shader.PropertyToID("_Cutoff");
+
+        // VisEquipment.AttachArmor clones attach_skin and rebinds each renderer
+        // to the actual wearer. Keep the painted leather underneath for joints.
+        public static void AttachArmor(GameObject prefab, string meshPath, string rendererName)
+        {
+            GameObject player = PrefabManager.Instance.GetPrefab("Player");
+            SkinnedMeshRenderer body = player?.GetComponent<VisEquipment>()?.m_bodyModel;
+            Mesh mesh = ModAssets.LoadMesh(meshPath, body);
+            MeshRenderer ground = prefab.GetComponentsInChildren<MeshRenderer>(true)
+                .FirstOrDefault(r => r.name == VisualName);
+            if (mesh == null || mesh.bindposes.Length == 0 || ground == null)
+            {
+                Log.Warning($"Using painted leather for {prefab.name} because the fitted mesh is unavailable.");
+                return;
+            }
+
+            Transform skin = prefab.transform.Find("attach_skin");
+            if (skin == null)
+            {
+                skin = new GameObject("attach_skin").transform;
+                skin.SetParent(prefab.transform, false);
+            }
+            skin.gameObject.SetActive(false);
+            // The cloned leather shirt has a skirt which would poke through our hem.
+            foreach (var old in skin.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                old.enabled = false;
+            }
+
+            var worn = new GameObject(rendererName) { layer = body.gameObject.layer };
+            worn.transform.SetParent(skin, false);
+            worn.transform.localRotation = body.transform.localRotation;
+            worn.transform.localScale = body.transform.localScale;
+            var renderer = worn.AddComponent<SkinnedMeshRenderer>();
+            renderer.sharedMesh = mesh;
+            renderer.sharedMaterial = ground.sharedMaterial;
+            renderer.quality = SkinQuality.Bone2;
+            renderer.localBounds = body.localBounds;
+        }
 
         /// <param name="meshInAttachSpace">
         /// False (armor, materials): the mesh is authored around the prefab root. True (weapons and
@@ -195,6 +236,7 @@ namespace BossSpoils.Core
 
             if (albedo != null && material.HasProperty(MainTex))
             {
+                albedo.filterMode = textures.AlbedoFilter;
                 material.SetTexture(MainTex, albedo);
                 material.SetTextureScale(MainTex, Vector2.one);
                 material.SetTextureOffset(MainTex, Vector2.zero);

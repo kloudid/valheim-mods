@@ -1,6 +1,6 @@
 """
 Builds Bonemass's spoils for Boss Spoils: Legendary Bone Fragments (the drop) and
-the Bone Sword (a concept from bonemass_sword_concepts.py), bakes their textures,
+the Graveward Bone Sword (from restless_dead.py), bakes their textures,
 exports them for the mod and renders the inventory icons.
 
 Run from the repository root (see art/build_art.ps1):
@@ -17,6 +17,7 @@ import json
 import math
 import os
 import random
+import shutil
 import sys
 import time
 
@@ -28,6 +29,7 @@ sys.path.insert(0, HERE)
 import bslib as B  # noqa: E402
 import bonemass_sword_concepts as S  # noqa: E402
 import elder_items as EI  # noqa: E402  (NoMetal and the icon helpers)
+import restless_dead as R
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 ASSETS = os.path.join(ROOT, "BossSpoils", "Assets")
@@ -41,18 +43,6 @@ BAKE_SIZE = 512 if QUICK else 1024
 TEX_SIZE = 512
 ICON_SAMPLES = 16 if QUICK else 96
 
-# Which concept becomes the game sword (see bonemass_sword_concepts.py).
-# Michael picked B, the Ribcleaver.
-SWORD_CONCEPT = "B"
-
-# The sword is authored at game size to match vanilla SwordIron's held model
-# (dumped by BossSpoils/src/Diagnostics/DumpCommand.cs): grip centred on the
-# hand, crossguard about 0.08 m above it, tip 1.18 m out, pommel 0.1 m below.
-SWORD_LAYOUT = dict(GRIP_BOTTOM=0.04, GRIP_TOP=0.16, GUARD_Z=0.175, BLADE_BASE=0.185, BLADE_LENGTH=1.09)
-GRIP_Z = 0.10
-# SwordIron's blade runs along attach +Z with its edges facing +-X, so the
-# authored +Z (Unity +Y) is turned to -Y (Unity +Z); the flats end up facing +-Y.
-HELD_ROTATION = Matrix.Rotation(math.radians(90), 4, "X")
 FRAGMENTS_SCALE = 1.3
 
 
@@ -137,15 +127,36 @@ def icon(name, parts, elevation, azimuth, margin, emission=1.8):
     EI.clear_rig()
 
 
+def install_graveward():
+    # Render the chosen option in its own studio. The fragment bake resets
+    # Blender, so append the validated sword from the packed scene afterwards.
+    stage, stats = R.build(selected=True)
+    exports = [("meshes", MESH_DIR, "bone_sword.vmesh"), ("icons", ICON_DIR, "bone_sword.png")]
+    exports.extend(("textures", TEX_DIR, f"bone_sword_{k}.png") for k in ("albedo", "emission", "normal"))
+    for sub, dest, name in exports:
+        os.makedirs(dest, exist_ok=True)
+        shutil.copyfile(stage / "A" / sub / name, os.path.join(dest, name))
+    return stage, stats["A • bone_sword"]
+
+
+def append_graveward(stage):
+    with bpy.data.libraries.load(str(stage / "Restless Dead.blend")) as (_, target):
+        target.objects = ["A • bone_sword"]
+    sword = B.link(target.objects[0])
+    sword.name = "bone_sword"
+    sword.location = (0.35, 0, 0.12)
+
+
 def main():
+    stage, sword_stats = install_graveward()
+    if "--sword-only" in sys.argv:
+        return
     B.reset_scene()
     # Same darker iron as the Rootbound Mace: the game lights metal harder than the concept rig.
     S.E.IRON_DARK = (0.05, 0.05, 0.055)
     S.E.IRON = (0.15, 0.15, 0.16)
     S.E.MATS.clear()
     S.MATS.clear()
-    for k, v in SWORD_LAYOUT.items():
-        setattr(S, k, v)
     rng = random.Random(31)
     report = {}
 
@@ -155,15 +166,8 @@ def main():
         "Fragments", frags, "legendary_bone_fragments", 0.003, 2200, relax=4, transform=Matrix.Scale(FRAGMENTS_SCALE, 4))
     icon("legendary_bone_fragments", frags, 60, -25, 1.06)
 
-    log(f"building Bone Sword (concept {SWORD_CONCEPT})")
-    build = {key: fn for key, _title, fn in S.CONCEPTS}[SWORD_CONCEPT]
-    sword = build(random.Random(41))
-    held = HELD_ROTATION @ Matrix.Translation((0, 0, -GRIP_Z))
-    _, report["bone_sword"] = bake_and_export("Sword", sword, "bone_sword", 0.003, 3600, relax=3, transform=held)
-    pivot = EI.with_parent(sword, Matrix.Translation((3.0, 0, 0)) @ Matrix.Rotation(math.radians(-45), 4, "Z")
-                           @ Matrix.Rotation(math.radians(-90), 4, "X") @ Matrix.Translation((0, 0, -0.6)))
-    icon("bone_sword", sword, 89.0, 0.0, 1.03)
-    EI.drop_parent(pivot, sword)
+    append_graveward(stage)
+    report["bone_sword"] = sword_stats
 
     for o in bpy.context.scene.objects:
         o.hide_render = False

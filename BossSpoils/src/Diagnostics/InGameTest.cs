@@ -31,7 +31,20 @@ namespace BossSpoils.Diagnostics
     /// </summary>
     internal static class InGameTest
     {
-        private const string TestName = "BossSpoilsTest";
+        // A one-launch art check leaves the regular suite's saves, results and config alone.
+        private static readonly bool EikthyrOnly = System.Environment.GetCommandLineArgs().Contains("-bossspoils-eikthyr-test");
+        private static readonly bool ElderOnly = System.Environment.GetCommandLineArgs().Contains("-bossspoils-elder-test");
+        private static readonly bool BonemassOnly = System.Environment.GetCommandLineArgs().Contains("-bossspoils-bonemass-test");
+        private static readonly bool ModerOnly = System.Environment.GetCommandLineArgs().Contains("-bossspoils-moder-test");
+        private static readonly bool YagluthOnly = System.Environment.GetCommandLineArgs().Contains("-bossspoils-yagluth-test");
+        private static readonly bool QueenOnly = System.Environment.GetCommandLineArgs().Contains("-bossspoils-queen-test");
+        private static readonly bool FaderOnly = System.Environment.GetCommandLineArgs().Contains("-bossspoils-fader-test");
+        private static bool ArtTest => EikthyrOnly || ElderOnly || BonemassOnly || ModerOnly || YagluthOnly || QueenOnly || FaderOnly;
+        private static string TestSet => FaderOnly ? "Cindermaw" : QueenOnly ? "Widowbite" : YagluthOnly ? "Bonefather" :
+            ModerOnly ? "Rimefang" : BonemassOnly ? "Graveward" : ElderOnly ? "Thornheart" : "Stormcrest";
+        private static readonly string TestName = ArtTest
+            ? TestSet + System.Guid.NewGuid().ToString("N").Substring(0, 8)
+            : "BossSpoilsTest";
 
         private static ConfigEntry<bool> _enabled;
         private static ConfigEntry<bool> _quitAfter;
@@ -42,7 +55,7 @@ namespace BossSpoils.Diagnostics
         private const float TimeLimitSeconds = 12f * 60f;
         private static readonly List<string> Results = new List<string>();
 
-        private static string OutputFolder => Path.Combine(ModAssets.PluginDirectory, "dumps", "e2e");
+        private static string OutputFolder => Path.Combine(ModAssets.PluginDirectory, "dumps", ArtTest ? TestName : "e2e");
 
         public static void Bind(ConfigFile config)
         {
@@ -53,7 +66,7 @@ namespace BossSpoils.Diagnostics
 
             ItemManager.OnItemsRegisteredFejd += () =>
             {
-                if (_enabled.Value && !_started)
+                if ((_enabled.Value || ArtTest) && !_started)
                 {
                     _started = true;
                     Plugin.Instance.StartCoroutine(StartTestWorld());
@@ -65,9 +78,12 @@ namespace BossSpoils.Diagnostics
         {
             yield return new WaitForSeconds(3f);
             Directory.CreateDirectory(OutputFolder);
-            foreach (string old in Directory.GetFiles(OutputFolder))
+            if (!ArtTest)
             {
-                File.Delete(old);
+                foreach (string old in Directory.GetFiles(OutputFolder))
+                {
+                    File.Delete(old);
+                }
             }
 
             Log.Message("[E2E] starting test world " + TestName);
@@ -79,7 +95,10 @@ namespace BossSpoils.Diagnostics
             profile.Save();
             Game.SetProfile(profile.GetFilename(), FileHelpers.FileSource.Local);
 
-            World.RemoveWorld(TestName, FileHelpers.FileSource.Local);
+            if (!ArtTest)
+            {
+                World.RemoveWorld(TestName, FileHelpers.FileSource.Local);
+            }
             var world = new World(TestName, "BossSpoils") { m_fileSource = FileHelpers.FileSource.Local };
             world.SaveWorldFWLData(System.DateTime.Now);
             ZNet.m_onlineBackend = OnlineBackendType.Steamworks;
@@ -199,6 +218,48 @@ namespace BossSpoils.Diagnostics
                 Results.Add(line);
             }
 
+            if (FaderOnly)
+            {
+                yield return TestFader(player);
+                yield break;
+            }
+
+            if (QueenOnly)
+            {
+                yield return TestQueen(player);
+                yield break;
+            }
+
+            if (YagluthOnly)
+            {
+                yield return TestYagluth(player);
+                yield break;
+            }
+
+            if (ElderOnly || BonemassOnly || ModerOnly)
+            {
+                // Match the full suite's outfit without repeating the earlier boss.
+                Inventory inv = player.GetInventory();
+                inv.AddItem(EikthyrModule.TunicPrefab, 1, 2, 0, 0L, "", false, true);
+                inv.AddItem(EikthyrModule.PantsPrefab, 1, 1, 0, 0L, "", false, true);
+                inv.AddItem(EikthyrModule.HoodPrefab, 1, 1, 0, 0L, "", false, true);
+                yield return EquipAndCheck(player);
+                if (BonemassOnly)
+                {
+                    yield return CheckFittedSet(player, "Stormcrest", "armor");
+                }
+                if (ModerOnly)
+                {
+                    yield return ArmorShots(player);
+                    yield return CheckFittedSet(player, "Stormcrest", "armor");
+                    inv.AddItem(BonemassModule.SwordPrefab, 1, 1, 0, 0L, "", false, true);
+                    yield return TestModer(player);
+                    yield break;
+                }
+                yield return BonemassOnly ? TestBonemass(player) : TestElder(player);
+                yield break;
+            }
+
             yield return StageGroundShots(player, "",
                 new[] { EikthyrModule.TunicPrefab, EikthyrModule.LeatherPrefab, EikthyrModule.PantsPrefab, EikthyrModule.HoodPrefab },
                 new[] { "tunic", "leather", "pants", "hood" });
@@ -225,83 +286,43 @@ namespace BossSpoils.Diagnostics
 
             yield return EquipAndCheck(player);
             yield return ArmorShots(player);
+            if (EikthyrOnly)
+            {
+                yield return CheckFittedSet(player, "Stormcrest", "armor");
+            }
             yield return InventoryShot(player, "inventory");
+            if (EikthyrOnly)
+            {
+                yield break; // RunGuarded writes results and closes the test instance.
+            }
 
             // ---- The Elder
-            yield return StageGroundShots(player, "elder_",
-                new[] { ElderModule.RootsPrefab, ElderModule.MacePrefab },
-                new[] { "roots", "mace" });
-            yield return KillElderAndCollect(player);
-            yield return BuildForge(player);
-            player.GetInventory().AddItem("Bronze", 10, 1, 0, 0L, "", false, true);
-            player.GetInventory().AddItem("FineWood", 10, 1, 0, 0L, "", false, true);
-            yield return CraftingScreenshot(player, _forge, ElderModule.MacePrefab);
-            yield return Craft(player, ElderModule.MacePrefab, upgrade: false, _forge, RootsToken, "Roots");
-            yield return EquipWeaponAndCheck(player, "$item_bossspoils_rootboundmace", "Rootbound Mace",
-                "meshes/elder/rootbound_mace.vmesh", "the held mace shows the Rootbound model and not the iron mace");
-            yield return WeaponShots(player, "mace");
-            yield return RootedOnHit(player);
-            yield return InventoryShot(player, "inventory_elder");
+            yield return TestElder(player);
 
             // ---- Bonemass
-            yield return StageGroundShots(player, "bonemass_",
-                new[] { BonemassModule.FragmentsPrefab, BonemassModule.SwordPrefab },
-                new[] { "fragments", "sword" });
-            yield return KillBonemassAndCollect(player);
-            yield return UpgradeForge(player);
-            player.GetInventory().AddItem("Iron", 15, 1, 0, 0L, "", false, true);
-            player.GetInventory().AddItem("BoneFragments", 10, 1, 0, 0L, "", false, true);
-            yield return CraftingScreenshot(player, _forge, BonemassModule.SwordPrefab);
-            yield return Craft(player, BonemassModule.SwordPrefab, upgrade: false, _forge, FragmentsToken, "Legendary Bone Fragments");
-            yield return EquipWeaponAndCheck(player, "$item_bossspoils_bonesword", "Bone Sword",
-                "meshes/bonemass/bone_sword.vmesh", "the held sword shows the Bone Sword model and not the iron sword");
-            yield return WeaponShots(player, "sword");
-            yield return SpiritOnHit(player);
-            LogForge("after the Bone Sword hit test");
-            yield return InventoryShot(player, "inventory_bonemass");
+            yield return TestBonemass(player);
 
             // ---- Moder
-            yield return StageGroundShots(player, "moder_",
-                new[] { ModerModule.TunicPrefab, ModerModule.LeatherPrefab, ModerModule.TrousersPrefab, ModerModule.HelmetPrefab },
-                new[] { "tunic", "leather", "trousers", "helmet" });
-            LogForge("after the Moder ground shots");
-            yield return KillModerAndCollect(player);
-            LogForge("after killing Moder");
-            ModerConfig moder = Plugin.Instance.Modules.OfType<ModerModule>().First().Config;
-            DragonPieceConfig[] pieces = { moder.Tunic, moder.Trousers, moder.Helmet };
-            player.GetInventory().AddItem("Silver", pieces.Sum(p => p.SilverCost.Value), 1, 0, 0L, "", false, true);
-            player.GetInventory().AddItem("WolfPelt", pieces.Sum(p => p.WolfPeltCost.Value), 1, 0, 0L, "", false, true);
-            yield return EnsureForgeLevel(player, pieces.Max(p => p.StationLevel.Value), "the Dragon armor");
-            yield return CraftingScreenshot(player, _forge, ModerModule.TunicPrefab);
-            foreach (string piece in new[] { ModerModule.TunicPrefab, ModerModule.TrousersPrefab, ModerModule.HelmetPrefab })
-            {
-                yield return Craft(player, piece, upgrade: false, _forge, DragonLeatherToken, "Dragon Leather");
-            }
-            yield return DragonSetChecks(player, moder);
-            yield return InventoryShot(player, "inventory_moder");
+            yield return TestModer(player);
 
             // ---- Yagluth
-            YagluthConfig yagluth = Plugin.Instance.Modules.OfType<YagluthModule>().First().Config;
-            yield return StageGroundShots(player, "yagluth_", new[] { YagluthModule.CrownPrefab }, new[] { "crown" });
-            yield return KillYagluthAndCollect(player, yagluth);
-            yield return CrownChecks(player, yagluth);
-            yield return InventoryShot(player, "inventory_yagluth");
+            yield return TestYagluth(player);
 
             // ---- The Queen
-            QueenConfig queen = Plugin.Instance.Modules.OfType<QueenModule>().First().Config;
-            yield return StageGroundShots(player, "queen_", new[] { QueenModule.SpearPrefab }, new[] { "fang" });
-            yield return KillQueenAndCollect(player, queen);
-            yield return PoisonFangChecks(player, queen);
-            yield return InventoryShot(player, "inventory_queen");
+            yield return TestQueen(player);
 
             // ---- Fader
+            yield return TestFader(player);
+            Finish();
+        }
+
+        private static IEnumerator TestFader(Player player)
+        {
             FaderConfig fader = Plugin.Instance.Modules.OfType<FaderModule>().First().Config;
             yield return StageGroundShots(player, "fader_", new[] { FaderModule.StaffPrefab }, new[] { "staff" });
             yield return KillFaderAndCollect(player, fader);
             yield return EmeraldStaffChecks(player, fader);
             yield return InventoryShot(player, "inventory_fader");
-
-            Finish();
         }
 
         private const string LeatherToken = "$item_bossspoils_mysticalleather";
@@ -399,6 +420,59 @@ namespace BossSpoils.Diagnostics
                 new[] { "HardAntler", "TrophyEikthyr" }, round == 1 ? "eikthyr_drop" : null);
         }
 
+        private static IEnumerator TestBonemass(Player player)
+        {
+            yield return StageGroundShots(player, "bonemass_",
+                new[] { BonemassModule.FragmentsPrefab, BonemassModule.SwordPrefab },
+                new[] { "fragments", "sword" });
+            yield return KillBonemassAndCollect(player);
+            if (BonemassOnly)
+            {
+                yield return BuildForge(player);
+            }
+            yield return UpgradeForge(player);
+            player.GetInventory().AddItem("Iron", 15, 1, 0, 0L, "", false, true);
+            player.GetInventory().AddItem("BoneFragments", 10, 1, 0, 0L, "", false, true);
+            yield return CraftingScreenshot(player, _forge, BonemassModule.SwordPrefab);
+            yield return Craft(player, BonemassModule.SwordPrefab, upgrade: false, _forge, FragmentsToken, "Legendary Bone Fragments");
+            yield return EquipWeaponAndCheck(player, "$item_bossspoils_bonesword", "Bone Sword",
+                "meshes/bonemass/bone_sword.vmesh", "the held sword shows the Bone Sword model and not the iron sword");
+            yield return WeaponShots(player, "sword", threeQuarter: BonemassOnly);
+            if (BonemassOnly)
+            {
+                Transform mist = player.GetComponent<VisEquipment>().m_rightItemInstance?.transform.Find(GravewardMist.EffectName);
+                Check(mist != null && mist.GetComponent<Light>().isActiveAndEnabled, "the equipped Bone Sword casts light");
+                var haze = mist?.GetComponent<ParticleSystem>();
+                Check(haze != null && haze.particleCount > 0, $"the equipped Bone Sword emits green mist ({haze?.particleCount} particles)");
+                Check(ObjectDB.instance.GetItemPrefab(BonemassModule.SwordPrefab).GetComponentsInChildren<Light>(true)
+                    .All(l => l.name != GravewardMist.EffectName), "the dropped Bone Sword has no held light");
+                SetTimeOfDay(0f);
+                yield return WeaponShots(player, "sword_night");
+                SetTimeOfDay(0.5f);
+            }
+            yield return SpiritOnHit(player);
+            LogForge("after the Bone Sword hit test");
+            yield return InventoryShot(player, "inventory_bonemass");
+        }
+
+        private static IEnumerator TestElder(Player player)
+        {
+            yield return StageGroundShots(player, "elder_",
+                new[] { ElderModule.RootsPrefab, ElderModule.MacePrefab },
+                new[] { "roots", "mace" });
+            yield return KillElderAndCollect(player);
+            yield return BuildForge(player);
+            player.GetInventory().AddItem("Bronze", 10, 1, 0, 0L, "", false, true);
+            player.GetInventory().AddItem("FineWood", 10, 1, 0, 0L, "", false, true);
+            yield return CraftingScreenshot(player, _forge, ElderModule.MacePrefab);
+            yield return Craft(player, ElderModule.MacePrefab, upgrade: false, _forge, RootsToken, "Roots");
+            yield return EquipWeaponAndCheck(player, "$item_bossspoils_rootboundmace", "Rootbound Mace",
+                "meshes/elder/rootbound_mace.vmesh", "the held mace shows the Rootbound model and not the iron mace");
+            yield return WeaponShots(player, "mace", threeQuarter: ElderOnly);
+            yield return RootedOnHit(player);
+            yield return InventoryShot(player, "inventory_elder");
+        }
+
         private static IEnumerator KillElderAndCollect(Player player)
         {
             Vector3 forward = Flat(player.transform.forward);
@@ -419,6 +493,37 @@ namespace BossSpoils.Diagnostics
                 new[] { "TrophyBonemass", "Wishbone" }, "bonemass_drop", cameraFromPlayerSide: true);
         }
 
+        private static IEnumerator TestModer(Player player)
+        {
+            yield return StageGroundShots(player, "moder_",
+                new[] { ModerModule.TunicPrefab, ModerModule.LeatherPrefab, ModerModule.TrousersPrefab, ModerModule.HelmetPrefab },
+                new[] { "tunic", "leather", "trousers", "helmet" });
+            if (!ModerOnly) LogForge("after the Moder ground shots");
+            yield return KillModerAndCollect(player);
+            if (ModerOnly)
+            {
+                yield return BuildForge(player);
+                yield return UpgradeForge(player);
+            }
+            LogForge("after killing Moder");
+            ModerConfig moder = Plugin.Instance.Modules.OfType<ModerModule>().First().Config;
+            DragonPieceConfig[] pieces = { moder.Tunic, moder.Trousers, moder.Helmet };
+            player.GetInventory().AddItem("Silver", pieces.Sum(p => p.SilverCost.Value), 1, 0, 0L, "", false, true);
+            player.GetInventory().AddItem("WolfPelt", pieces.Sum(p => p.WolfPeltCost.Value), 1, 0, 0L, "", false, true);
+            yield return EnsureForgeLevel(player, pieces.Max(p => p.StationLevel.Value), "the Dragon armor");
+            yield return CraftingScreenshot(player, _forge, ModerModule.TunicPrefab);
+            foreach (string piece in new[] { ModerModule.TunicPrefab, ModerModule.TrousersPrefab, ModerModule.HelmetPrefab })
+            {
+                yield return Craft(player, piece, upgrade: false, _forge, DragonLeatherToken, "Dragon Leather");
+            }
+            yield return DragonSetChecks(player, moder);
+            if (ModerOnly)
+            {
+                yield return CheckFittedSet(player, "Rimefang", "dragon_armor");
+            }
+            yield return InventoryShot(player, "inventory_moder");
+        }
+
         private static IEnumerator KillModerAndCollect(Player player)
         {
             // Moder flies; spawned on the ground and killed at once, the body falls where she stood.
@@ -428,6 +533,23 @@ namespace BossSpoils.Diagnostics
             return KillBossAndCollect(player, "moder", "Dragon", player.transform.position + forward * 16f + right * 10f,
                 ModerModule.LeatherPrefab, DragonLeatherToken, "Dragon Leather", expected,
                 new[] { "DragonTear", "TrophyDragonQueen" }, "moder_drop", cameraFromPlayerSide: true);
+        }
+
+        private static IEnumerator TestYagluth(Player player)
+        {
+            YagluthConfig config = Plugin.Instance.Modules.OfType<YagluthModule>().First().Config;
+            yield return StageGroundShots(player, "yagluth_", new[] { YagluthModule.CrownPrefab }, new[] { "crown" });
+            yield return KillYagluthAndCollect(player, config);
+            if (YagluthOnly)
+            {
+                yield return BuildForge(player);
+            }
+            yield return CrownChecks(player, config);
+            yield return InventoryShot(player, "inventory_yagluth");
+            if (YagluthOnly)
+            {
+                yield return BonefatherFit(player, config);
+            }
         }
 
         private static IEnumerator KillYagluthAndCollect(Player player, YagluthConfig config)
@@ -678,9 +800,9 @@ namespace BossSpoils.Diagnostics
             float expected = (6f + 2f) + 6f + 6f;
             Check(Mathf.Approximately(armor, expected), $"body armor with tunic q2 + pants q1 + hood q1 is {armor} (expected {expected})");
 
-            Transform head = player.GetComponentInChildren<VisEquipment>()?.m_helmet;
-            MeshRenderer worn = head != null ? head.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(r => r.name == ItemVisuals.VisualName) : null;
-            Check(worn != null && worn.gameObject.activeInHierarchy, "the worn hood shows the Blender model on the head");
+            var head = player.GetComponentInChildren<VisEquipment>()?.m_helmetItemInstance;
+            Check(EikthyrModule.HasStormcrestHood(head?.transform),
+                "the equipped Stormcrest hood blends from the head to the upper spine");
 
             bool setActive = player.GetSEMan().HaveStatusEffect(EikthyrModule.SetEffectName.GetStableHashCode());
             Check(setActive, "Thunderstag's Stride set bonus is active with the hood, tunic and pants on");
@@ -690,6 +812,125 @@ namespace BossSpoils.Diagnostics
 
             float movement = player.GetEquipmentMovementModifier();
             Check(movement > 0.04f, $"movement modifier with the pants is {movement:+0.00;-0.00}");
+        }
+
+        private static IEnumerator CheckFittedSet(Player player, string set, string prefix)
+        {
+            string tag = set.ToLowerInvariant();
+            var equipment = player.GetComponentInChildren<VisEquipment>();
+            var body = equipment.m_bodyModel;
+            foreach (string kind in new[] { "tunic", "pants" })
+            {
+                var instances = kind == "tunic" ? equipment.m_chestItemInstances : equipment.m_legItemInstances;
+                var worn = instances.SelectMany(o => o.GetComponentsInChildren<SkinnedMeshRenderer>())
+                    .FirstOrDefault(r => r.name == tag + "_" + kind);
+                Check(worn != null && worn.enabled && worn.rootBone == body.rootBone &&
+                      worn.bones.SequenceEqual(body.bones) && worn.sharedMesh.boneWeights.Length == worn.sharedMesh.vertexCount,
+                    $"{set} {kind} is skinned to the player skeleton");
+                if (kind == "tunic" && worn != null)
+                {
+                    var bones = worn.bones;
+                    var weights = worn.sharedMesh.boneWeights;
+                    foreach (string side in new[] { "Left", "Right" })
+                    {
+                        int arm = System.Array.FindIndex(bones, b => b != null && b.name == side + "Arm");
+                        int forearm = System.Array.FindIndex(bones, b => b != null && b.name == side + "ForeArm");
+                        bool cuff = weights.Any(w => w.boneIndex0 == forearm && w.weight0 > .99f);
+                        bool elbow = weights.Any(w => w.weight1 > .15f &&
+                            ((w.boneIndex0 == arm && w.boneIndex1 == forearm) ||
+                             (w.boneIndex1 == arm && w.boneIndex0 == forearm)));
+                        Check(cuff && elbow, $"{set} {side} sleeve follows the forearm and bends at the elbow");
+                    }
+                }
+            }
+
+            Vector3 forward = Flat(player.transform.forward);
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            Vector3 focus = player.transform.position + Vector3.up * 0.86f;
+            Vector3 portrait = focus + (forward - right * 0.32f).normalized * 2.45f + Vector3.up * 0.27f;
+            FreeCamera(portrait, focus + Vector3.up * 0.2f);
+            yield return new WaitForSeconds(1f);
+            yield return Screenshot(prefix + "_" + tag);
+            FreeCamera(focus + right * 2.25f + Vector3.up * 0.38f, focus + Vector3.up * 0.34f);
+            yield return new WaitForSeconds(0.6f);
+            yield return Screenshot(prefix + "_profile");
+            FreeCamera(focus + (forward - right).normalized * 2.25f + Vector3.up * 0.23f, focus);
+            player.SetCrouch(true);
+            yield return new WaitForSeconds(1.2f);
+            Check(player.IsCrouching(), $"crouched with {set} equipped");
+            yield return Screenshot(prefix + "_crouch");
+            player.SetCrouch(false);
+            yield return new WaitForSeconds(0.9f);
+            int original = player.GetPlayerModel();
+            int alternate = original == 0 ? 1 : 0;
+            player.SetPlayerModel(alternate);
+            FreeCamera(portrait, focus + Vector3.up * 0.2f);
+            yield return new WaitForSeconds(1.3f);
+            Check(equipment.m_currentModelIndex == alternate, $"{set} equipped on the alternate player model");
+            if (tag == "stormcrest")
+            {
+                Check(EikthyrModule.HasStormcrestHood(equipment.m_helmetItemInstance?.transform),
+                    "the alternate player model wears the skinned Stormcrest hood");
+            }
+            yield return Screenshot(prefix + "_alternate");
+            if (EikthyrOnly && tag == "stormcrest") yield return HoodTurns(player, equipment, "alternate");
+            player.SetPlayerModel(original);
+            yield return new WaitForSeconds(0.6f);
+            EndFreeCamera();
+        }
+
+        // Hold the idle pose for a controlled sweep in the temporary art-test
+        // world. Compare actual skinned vertices in chest space across turns.
+        private static IEnumerator HoodTurns(Player player, VisEquipment vis, string label)
+        {
+            var skin = vis.m_helmetItemInstance?.GetComponentsInChildren<SkinnedMeshRenderer>()
+                .FirstOrDefault(r => r.enabled && r.name == ItemVisuals.VisualName);
+            if (skin == null) yield break;
+            Transform head = vis.m_helmet.parent;
+            Transform chest = skin.bones[1];
+            Animator animator = player.GetComponentInChildren<Animator>();
+            Quaternion original = head.localRotation;
+            bool animated = animator.enabled;
+            var baked = new Mesh();
+            var weights = skin.sharedMesh.boneWeights;
+            Vector3[] baseline = null;
+            float drift = 0f, turn = 0f;
+            try
+            {
+                animator.enabled = false;
+                var rest = chest.localToWorldMatrix * skin.sharedMesh.bindposes[1];
+                Vector3 focus = (Vector3)rest.GetColumn(3) - Vector3.up * .06f;
+                Vector3 front = Flat(rest.MultiplyVector(Vector3.forward));
+                FreeCamera(focus + front * 1.55f, focus);
+                foreach (int angle in new[] { 0, -60, 60 })
+                {
+                    head.rotation = Quaternion.AngleAxis(angle, Vector3.up) * Quaternion.LookRotation(front) *
+                                    Quaternion.Inverse(vis.m_helmet.localRotation);
+                    yield return null;
+                    yield return Screenshot($"hood_{label}_{angle}");
+                    skin.BakeMesh(baked);
+                    Vector3[] points = baked.vertices;
+                    Matrix4x4 toRest = (chest.localToWorldMatrix * skin.sharedMesh.bindposes[1]).inverse *
+                                       skin.transform.localToWorldMatrix;
+                    for (int i = 0; i < points.Length; i++)
+                    {
+                        points[i] = toRest.MultiplyPoint3x4(points[i]);
+                        if (baseline == null || weights[i].weight0 < 1f) continue;
+                        float delta = Vector3.Distance(baseline[i], points[i]);
+                        if (weights[i].boneIndex0 == 1) drift = Mathf.Max(drift, delta);
+                        else turn = Mathf.Max(turn, delta);
+                    }
+                    baseline = baseline ?? points;
+                }
+                Check(turn > .15f && drift < .002f,
+                    $"{label} hood on 60 degree turns: hem drift {drift*1000:F2} mm, crown travel {turn*1000:F1} mm");
+            }
+            finally
+            {
+                head.localRotation = original;
+                animator.enabled = animated;
+                Object.Destroy(baked);
+            }
         }
 
         private static IEnumerator ArmorShots(Player player, string prefix = "armor")
@@ -718,6 +959,28 @@ namespace BossSpoils.Diagnostics
             FreeCamera(headPos + (-forward * 1.0f + right * 0.7f).normalized * 1.1f + Vector3.up * 0.15f, headPos);
             yield return new WaitForSeconds(2f);
             yield return Screenshot(prefix + "_head_back");
+            if (EikthyrOnly)
+            {
+                // Idle head tracking turns the character away from a fixed camera.
+                Transform helmet = player.GetComponentInChildren<VisEquipment>()?.m_helmet;
+                if (helmet != null)
+                {
+                    Vector3 facing = Flat(helmet.forward);
+                    FreeCamera(helmet.position + facing * 0.95f, helmet.position);
+                    yield return Screenshot(prefix + "_hood_fit");
+                    // Inspect the rise from the collar and the brow in profile.
+                    Vector3 side = Vector3.Cross(Vector3.up, facing);
+                    Vector3 neckline = helmet.position - Vector3.up * 0.04f;
+                    FreeCamera(neckline + side * 0.92f, neckline);
+                    yield return Screenshot(prefix + "_hood_profile");
+                    FreeCamera(neckline + (facing + side * 0.75f).normalized * 0.97f, neckline);
+                    yield return Screenshot(prefix + "_hood_angle");
+                    yield return HoodTurns(player, player.GetComponentInChildren<VisEquipment>(), "primary");
+                    FreeCamera(chest + (forward - right).normalized * 2.55f + Vector3.up * 0.17f, chest);
+                    yield return new WaitForSeconds(1f);
+                    yield return Screenshot(prefix + "_other_side");
+                }
+            }
             EndFreeCamera();
         }
 
@@ -1236,6 +1499,46 @@ namespace BossSpoils.Diagnostics
                 $"body armor with the Crown of Yagluth q2 on is {upgradedArmor} (expected {expected})");
         }
 
+        private static IEnumerator BonefatherFit(Player player, YagluthConfig config)
+        {
+            // Check the horns against the fur mantle after measuring crown-only armor.
+            Inventory inventory = player.GetInventory();
+            foreach (string prefab in new[] { ModerModule.TunicPrefab, ModerModule.TrousersPrefab })
+            {
+                inventory.AddItem(prefab, 1, 1, 0, 0L, "", false, true);
+                var piece = inventory.GetAllItems().FirstOrDefault(i => i.m_shared.m_name == TokenOf(prefab));
+                if (piece != null) player.EquipItem(piece, false);
+            }
+            VisEquipment vis = player.GetComponent<VisEquipment>();
+            int original = player.GetPlayerModel();
+            foreach (int index in new[] { original, 1 - original })
+            {
+                player.SetPlayerModel(index);
+                yield return new WaitForSeconds(1.5f);
+                var renderers = vis.m_helmetItemInstance?.GetComponentsInChildren<MeshRenderer>();
+                Check(vis.m_currentModelIndex == index && renderers != null &&
+                      renderers.Any(r => r.enabled && r.name == ItemVisuals.VisualName),
+                    $"Bonefather visible on player model {index}");
+                if (!config.HideHair.Value)
+                {
+                    Check(vis.m_hairItemInstance != null && vis.m_hairItemInstance.activeInHierarchy,
+                        $"hair visible under Bonefather on model {index}");
+                }
+                Transform head = vis.m_helmet;
+                Vector3 focus = head.position + Vector3.up * 0.04f;
+                Vector3 forward = Flat(head.forward);
+                Vector3 right = Vector3.Cross(Vector3.up, forward);
+                FreeCamera(focus + forward * 1.02f + Vector3.up * 0.08f, focus);
+                yield return Screenshot("bonefather_front_" + index);
+                FreeCamera(focus + (forward + right).normalized * 1.08f + Vector3.up * 0.14f, focus);
+                yield return Screenshot("bonefather_angle_" + index);
+                FreeCamera(focus - forward * 1.05f + Vector3.up * 0.21f, focus);
+                yield return Screenshot("bonefather_back_" + index);
+                EndFreeCamera();
+            }
+            player.SetPlayerModel(original);
+        }
+
         private static IEnumerator CrownShots(Player player, VisEquipment vis)
         {
             Vector3 forward = Flat(player.transform.forward);
@@ -1303,6 +1606,15 @@ namespace BossSpoils.Diagnostics
             ObjectDB.instance.GetItemPrefab(prefab)?.GetComponent<ItemDrop>()?.m_itemData.m_shared.m_name ?? prefab;
 
         private static CraftingStation _blackForge;
+
+        private static IEnumerator TestQueen(Player player)
+        {
+            QueenConfig queen = Plugin.Instance.Modules.OfType<QueenModule>().First().Config;
+            yield return StageGroundShots(player, "queen_", new[] { QueenModule.SpearPrefab }, new[] { "fang" });
+            yield return KillQueenAndCollect(player, queen);
+            yield return PoisonFangChecks(player, queen);
+            yield return InventoryShot(player, "inventory_queen");
+        }
 
         private static IEnumerator PoisonFangChecks(Player player, QueenConfig config)
         {
@@ -1557,23 +1869,39 @@ namespace BossSpoils.Diagnostics
             }
             if (flying != null)
             {
-                Transform t = flying.transform;
-                Vector3 side = Vector3.Cross(Vector3.up, Flat(t.forward));
-                // A still shot of the spear in the air: pause the game for a moment.
-                Time.timeScale = 0f;
-                FreeCamera(t.position + side * 1.6f + Vector3.up * 0.3f - Flat(t.forward) * 0.6f, t.position - Flat(t.forward) * 0.8f);
-                yield return new WaitForSecondsRealtime(0.6f);
-                MeshRenderer shown = flying != null ? flying.GetComponentsInChildren<MeshRenderer>(false).FirstOrDefault(r => r.name == ItemVisuals.VisualName) : null;
+                // A throw can finish before the next frame. Check and render the live
+                // projectile synchronously, without pausing physics or waiting for the camera.
+                MeshRenderer shown = flying.GetComponentsInChildren<MeshRenderer>(false)
+                    .FirstOrDefault(r => r.name == ItemVisuals.VisualName);
                 Camera camera = Camera.main;
-                bool drawn = shown != null && camera != null && (camera.cullingMask & (1 << shown.gameObject.layer)) != 0;
-                Log.Info($"[E2E] spear in flight: projectile alive {flying != null}, active {(flying != null && flying.gameObject.activeInHierarchy)}, at {(flying != null ? flying.transform.position.ToString() : "-")}, layer {(shown != null ? LayerMask.LayerToName(shown.gameObject.layer) : "none")}, drawn by the camera {drawn}, visible {shown?.isVisible}");
-                if (check && ModAssets.Exists("meshes/queen/poison_fang.vmesh"))
+                bool drawn = shown != null && shown.enabled && camera != null &&
+                             (camera.cullingMask & (1 << shown.gameObject.layer)) != 0;
+                if (ModAssets.Exists("meshes/queen/poison_fang.vmesh"))
                 {
                     Check(drawn, "the thrown spear's model is on a layer the camera draws");
                 }
-                yield return Screenshot("fang_thrown_in_flight");
-                EndFreeCamera();
-                Time.timeScale = 1f;
+                if (drawn)
+                {
+                    Transform view = camera.transform;
+                    Vector3 position = view.position;
+                    Quaternion rotation = view.rotation;
+                    try
+                    {
+                        Vector3 center = shown.bounds.center;
+                        Vector3 side = Vector3.Cross(Vector3.up, Flat(flying.transform.forward));
+                        view.position = center + side * 1.85f + Vector3.up * 0.45f;
+                        view.LookAt(center);
+                        Texture2D shot = RenderCameras(false);
+                        Check(!IsBlack(shot) && GeometryUtility.TestPlanesAABB(
+                            GeometryUtility.CalculateFrustumPlanes(camera), shown.bounds),
+                            "the live Poison Fang is in frame during the throw");
+                        SaveScreenshot("fang_thrown_in_flight", shot);
+                    }
+                    finally
+                    {
+                        view.SetPositionAndRotation(position, rotation);
+                    }
+                }
             }
         }
 
@@ -1629,7 +1957,7 @@ namespace BossSpoils.Diagnostics
             player.UnequipAllItems();
             yield return new WaitForSeconds(0.5f);
             yield return EquipWeaponAndCheck(player, FaderModule.StaffToken, "Emerald Flame Staff", "meshes/fader/emerald_flame_staff.vmesh",
-                "the held staff shows the Dragon's Talon model and not the Staff of Embers");
+                "the held staff shows the Cindermaw model");
 
             HitData.DamageTypes damage = staff.GetDamage();
             Check(Mathf.Approximately(damage.m_fire, config.Fire.Value) && Mathf.Approximately(damage.m_poison, config.Poison.Value) && damage.m_blunt == 0f,
@@ -1644,6 +1972,15 @@ namespace BossSpoils.Diagnostics
                 $"the tooltip shows the damage and eitr cost: {string.Join(" / ", lines)}");
 
             yield return WeaponShots(player, "staff", threeQuarter: true);
+            if (FaderOnly)
+            {
+                Transform held = player.GetComponent<VisEquipment>().m_rightItemInstance.transform;
+                Vector3 head = held.TransformPoint(FaderModule.FlameCentre);
+                FreeCamera(head + held.up * 1.1f + held.right * .28f, head - held.forward * .10f);
+                yield return new WaitForSeconds(1f);
+                yield return Screenshot("staff_cindermaw");
+                EndFreeCamera();
+            }
             yield return StaffCast(player, config);
 
             if (!config.UpgradesEnabled.Value || config.MaxQuality.Value < 2)
@@ -1759,21 +2096,22 @@ namespace BossSpoils.Diagnostics
                 if (attempt == 1)
                 {
                     Check(flying != null, $"the staff fires the green fireball ({(flying != null ? flying.name : "none")})");
-                    bool green = flying != null && flying.GetComponentsInChildren<Light>(true).All(l => l.color.g > l.color.r);
+                    var lights = flying?.GetComponentsInChildren<Light>(true);
+                    bool green = lights != null && lights.Length > 0 && lights.All(l => l.color.g > l.color.r);
                     Check(green, "the fireball's light is green");
                 }
                 if (flying != null && !pictured)
                 {
                     Transform t = flying.transform;
                     Vector3 side = Vector3.Cross(Vector3.up, Flat(t.forward));
-                    Time.timeScale = 0f;
+                    // A fireball can reach the target before a delayed capture.
                     FreeCamera(t.position + side * 2.2f + Vector3.up * 0.5f - Flat(t.forward) * 0.8f, t.position);
-                    yield return new WaitForSecondsRealtime(0.6f);
-                    yield return Screenshot("staff_fireball_in_flight");
+                    Texture2D shot = RenderCameras(false);
+                    Check(!IsBlack(shot), "the live fireball camera rendered a frame");
+                    SaveScreenshot("staff_fireball_in_flight", shot);
                     // The explosion, seen from the same side.
                     Vector3 at = boar.GetCenterPoint();
                     FreeCamera(at + side * 4f + Vector3.up * 1.5f - forward * 2f, at);
-                    Time.timeScale = 1f;
                     float hitBy = Time.time + 3f;
                     while (HitRecorder.Hit == null && Time.time < hitBy)
                     {
@@ -1790,7 +2128,6 @@ namespace BossSpoils.Diagnostics
                     yield return new WaitForSeconds(0.1f);
                 }
             }
-            Time.timeScale = 1f;
             SkillRoll.Pinned = false;
             HitData hit = HitRecorder.Hit;
             HitRecorder.Target = null;
@@ -2083,7 +2420,7 @@ namespace BossSpoils.Diagnostics
             Directory.CreateDirectory(OutputFolder);
             File.WriteAllText(Path.Combine(OutputFolder, "results.txt"), string.Join("\n", Results), Encoding.UTF8);
 
-            if (_quitAfter.Value)
+            if (_quitAfter.Value || ArtTest)
             {
                 Plugin.Instance.StartCoroutine(QuitSoon());
             }
@@ -2177,10 +2514,110 @@ namespace BossSpoils.Diagnostics
         {
             yield return new WaitForEndOfFrame();
             Texture2D shot = ScreenCapture.CaptureScreenshotAsTexture();
+            // Unity's swap chain can be black for an unattended, hidden window.
+            if (ArtTest && IsBlack(shot))
+            {
+                Object.Destroy(shot);
+                shot = RenderCameras(InventoryGui.IsVisible());
+                Check(!IsBlack(shot), $"{name} rendered offscreen");
+            }
+            SaveScreenshot(name, shot);
+        }
+
+        private static void SaveScreenshot(string name, Texture2D shot)
+        {
             string path = Path.Combine(OutputFolder, name + ".png");
             File.WriteAllBytes(path, shot.EncodeToPNG());
             Object.Destroy(shot);
             Log.Info($"[E2E] screenshot {path}");
+        }
+
+        private static bool IsBlack(Texture2D image)
+        {
+            for (int y = 16; y < image.height; y += 32)
+            for (int x = 16; x < image.width; x += 32)
+            {
+                if (image.GetPixel(x, y).maxColorComponent > 0.01f)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static Texture2D RenderCameras(bool includeInventory)
+        {
+            RenderTexture previous = RenderTexture.active;
+            RenderTexture target = RenderTexture.GetTemporary(Screen.width, Screen.height, 24);
+            try
+            {
+                // Render only cameras aimed at the display, in normal compositing order.
+                foreach (Camera camera in Camera.allCameras.Where(c => c.targetTexture == null).OrderBy(c => c.depth))
+                {
+                    try
+                    {
+                        camera.targetTexture = target;
+                        camera.Render();
+                    }
+                    finally
+                    {
+                        camera.targetTexture = null;
+                    }
+                }
+                if (includeInventory)
+                {
+                    DrawOverlay(target);
+                }
+                RenderTexture.active = target;
+                var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+                image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                image.Apply();
+                return image;
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(target);
+            }
+        }
+
+        // Screen-space overlays normally bypass cameras. Redirect them for this frame only.
+        private static void DrawOverlay(RenderTexture target)
+        {
+            var overlays = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)
+                .Where(c => c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay && c.enabled)
+                .Select(c => new { Canvas = c, Camera = c.worldCamera, Distance = c.planeDistance }).ToList();
+            if (overlays.Count == 0) return;
+
+            var camera = new GameObject("BossSpoils test UI").AddComponent<Camera>();
+            try
+            {
+                camera.enabled = false;
+                camera.orthographic = true;
+                camera.orthographicSize = target.height * 0.5f;
+                camera.transform.position = Vector3.up * 10000f;
+                camera.clearFlags = CameraClearFlags.Depth;
+                camera.targetTexture = target;
+                foreach (var entry in overlays)
+                {
+                    entry.Canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                    entry.Canvas.worldCamera = camera;
+                    entry.Canvas.planeDistance = 100f;
+                }
+                Canvas.ForceUpdateCanvases();
+                camera.Render();
+            }
+            finally
+            {
+                foreach (var entry in overlays)
+                {
+                    entry.Canvas.planeDistance = entry.Distance;
+                    entry.Canvas.worldCamera = entry.Camera;
+                    entry.Canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                }
+                camera.targetTexture = null;
+                Object.Destroy(camera.gameObject);
+            }
         }
     }
 }

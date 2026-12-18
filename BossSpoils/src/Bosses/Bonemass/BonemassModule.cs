@@ -113,6 +113,7 @@ namespace BossSpoils.Bosses.Bonemass
             ItemVisuals.ReplaceGroundModel(_sword.ItemPrefab, "meshes/bonemass/bone_sword.vmesh", new ModelTextures
             {
                 Albedo = "textures/bonemass/bone_sword_albedo.png",
+                AlbedoFilter = FilterMode.Point,
                 Normal = "textures/bonemass/bone_sword_normal.png",
                 Emission = "textures/bonemass/bone_sword_emission.png",
                 EmissionColor = Color.white * 1.6f,

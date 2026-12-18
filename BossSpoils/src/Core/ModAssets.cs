@@ -84,7 +84,7 @@ namespace BossSpoils.Core
             return sprite;
         }
 
-        public static Mesh LoadMesh(string relativePath)
+        public static Mesh LoadMesh(string relativePath, SkinnedMeshRenderer body = null)
         {
             if (Meshes.TryGetValue(relativePath, out Mesh cached))
             {
@@ -100,7 +100,7 @@ namespace BossSpoils.Core
 
             try
             {
-                Mesh mesh = VMeshReader.Read(File.ReadAllBytes(path), Path.GetFileNameWithoutExtension(path));
+                Mesh mesh = VMeshReader.Read(File.ReadAllBytes(path), Path.GetFileNameWithoutExtension(path), body);
                 Meshes[relativePath] = mesh;
                 return mesh;
             }

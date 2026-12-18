@@ -140,9 +140,13 @@ namespace BossSpoils.Bosses.Eikthyr
                 Glossiness = 0.12f,
             });
 
-            if (swapped && _config.GlowLight.Value)
+            if (swapped)
             {
-                ItemVisuals.AddGlow(item.ItemPrefab, StormGlow, 1.4f, 0.5f);
+                ItemVisuals.AttachArmor(item.ItemPrefab, $"meshes/eikthyr/mystical_leather_{kind}_worn.vmesh", "stormcrest_" + kind);
+                if (_config.GlowLight.Value)
+                {
+                    ItemVisuals.AddGlow(item.ItemPrefab, StormGlow, 1.4f, 0.5f);
+                }
             }
 
             ItemManager.Instance.AddItem(item);
@@ -170,9 +174,7 @@ namespace BossSpoils.Bosses.Eikthyr
 
             var item = new CustomItem(HoodPrefab, HoodBase, itemConfig);
 
-            // A helmet is worn the way a weapon is held: the game copies the "attach" child onto
-            // the head joint. The hood is modelled in that space, fitted around both player heads,
-            // so the same mesh is the worn and the ground model.
+            // StormcrestHood adds the neck weights when this model is equipped.
             bool swapped = ItemVisuals.ReplaceGroundModel(item.ItemPrefab, "meshes/eikthyr/mystical_leather_hood.vmesh", new ModelTextures
             {
                 Albedo = "textures/eikthyr/mystical_leather_hood_albedo.png",
@@ -336,6 +338,23 @@ namespace BossSpoils.Bosses.Eikthyr
             return sprite != null ? new[] { sprite } : null;
         }
 
+        internal static bool HasStormcrestHood(Transform root)
+        {
+            if (root == null) return false;
+            Renderer[] visible = root.GetComponentsInChildren<Renderer>()
+                .Where(r => r.enabled && (r is MeshRenderer || r is SkinnedMeshRenderer)).ToArray();
+            if (visible.Length != 1 || visible[0].name != ItemVisuals.VisualName) return false;
+
+            if (!(visible[0] is SkinnedMeshRenderer skin) || skin.sharedMesh == null) return false;
+            var bones = skin.bones;
+            var weights = skin.sharedMesh.boneWeights;
+            return bones.Length == 2 && bones[0] == root.parent && bones[1]?.name == "Spine2" &&
+                   weights.Any(w => w.boneIndex0 == 0 && w.weight0 == 1f) &&
+                   weights.Any(w => w.boneIndex0 == 1 && w.weight0 == 1f) &&
+                   weights.Any(w => w.weight1 > .2f) &&
+                   skin.sharedMaterial?.mainTexture == ModAssets.LoadTexture("textures/eikthyr/mystical_leather_hood_albedo.png");
+        }
+
         public IEnumerable<string> RunSelfTest(bool inWorld)
         {
             ObjectDB db = ObjectDB.instance;
@@ -408,9 +427,14 @@ namespace BossSpoils.Bosses.Eikthyr
 
             foreach (string name in new[] { TunicPrefab, PantsPrefab })
             {
-                ItemDrop.ItemData.SharedData shared = db.GetItemPrefab(name)?.GetComponent<ItemDrop>()?.m_itemData.m_shared;
+                GameObject prefab = db.GetItemPrefab(name);
+                ItemDrop.ItemData.SharedData shared = prefab?.GetComponent<ItemDrop>()?.m_itemData.m_shared;
                 bool dyed = shared?.m_armorMaterial != null && shared.m_armorMaterial.name.EndsWith("_armor");
                 yield return $"{(dyed ? "PASS" : "FAIL")} {name}: worn material {(shared?.m_armorMaterial != null ? shared.m_armorMaterial.name : "none")}";
+                var worn = prefab?.transform.Find("attach_skin")?.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                    .FirstOrDefault(r => r.enabled && r.name.StartsWith("stormcrest_"));
+                bool fitted = worn != null && worn.sharedMaterial != null && worn.sharedMesh != null && worn.sharedMesh.bindposes.Length > 0;
+                yield return $"{(fitted ? "PASS" : "FAIL")} {name}: fitted Stormcrest mesh on attach_skin";
             }
 
             string drops = _drop?.Describe() ?? "not attached";

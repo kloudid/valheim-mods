@@ -27,7 +27,7 @@ namespace BossSpoils.Bosses.Yagluth
         private const string IconPath = "icons/yagluth/yagluth_crown.png";
         private const string GlowName = "bossspoils_glow";
 
-        /// <summary>Faint ember orange, like the glowing cracks in the crown.</summary>
+        /// <summary>Faint ember orange around the dropped crown.</summary>
         public static readonly Color FireGlow = new Color(1f, 0.45f, 0.12f);
 
         public string BossPrefabName => "GoblinKing";
@@ -94,6 +94,7 @@ namespace BossSpoils.Bosses.Yagluth
             bool swapped = ItemVisuals.ReplaceGroundModel(_crown.ItemPrefab, MeshPath, new ModelTextures
             {
                 Albedo = $"textures/yagluth/{Art}_albedo.png",
+                AlbedoFilter = FilterMode.Point,
                 Normal = $"textures/yagluth/{Art}_normal.png",
                 Emission = $"textures/yagluth/{Art}_emission.png",
                 EmissionColor = Color.white * 1.6f,
